@@ -659,22 +659,43 @@
             <span class="form-error" data-error-for="phone"></span>
           </div>
 
-          <div class="form-row">
-            <div class="form-group">
-              <label for="client-service">Услуга</label>
-              <select id="client-service" name="service" data-validate="service" required>
-                <option value="">Выберите услугу</option>
-                <option value="oil">Замена масла и ТО</option>
-                <option value="diag">Компьютерная диагностика</option>
-                <option value="tires">Шиномонтаж</option>
-                <option value="brakes">Тормозная система</option>
-                <option value="body">Кузовной ремонт</option>
-                <option value="electric">Автоэлектрика</option>
-                <option value="other">Другое / консультация</option>
-              </select>
-              <span class="form-error" data-error-for="service"></span>
+          <div class="form-group" id="services-field-group">
+            <span class="form-label">Услуги (можно выбрать несколько)</span>
+            <div class="service-chips" id="service-chips" role="group" aria-label="Выберите услуги">
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="oil" data-label="Замена масла и ТО">
+                <span>Замена масла и ТО</span>
+              </label>
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="diag" data-label="Компьютерная диагностика">
+                <span>Компьютерная диагностика</span>
+              </label>
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="tires" data-label="Шиномонтаж">
+                <span>Шиномонтаж</span>
+              </label>
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="brakes" data-label="Тормозная система">
+                <span>Тормозная система</span>
+              </label>
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="body" data-label="Кузовной ремонт">
+                <span>Кузовной ремонт</span>
+              </label>
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="electric" data-label="Автоэлектрика">
+                <span>Автоэлектрика</span>
+              </label>
+              <label class="service-chip">
+                <input type="checkbox" name="services" value="other" data-label="Другое / консультация">
+                <span>Другое / консультация</span>
+              </label>
             </div>
+            <input type="hidden" id="client-services-hidden" name="service" data-validate="service" value="">
+            <span class="form-error" data-error-for="service"></span>
+          </div>
 
+          <div class="form-row">
             <div class="form-group">
               <label for="client-date">Желаемая дата</label>
               <input
@@ -686,17 +707,17 @@
               >
               <span class="form-error" data-error-for="date"></span>
             </div>
-          </div>
 
-          <div class="form-group">
-            <label for="client-box">Выбранный бокс</label>
-            <select id="client-box" name="box">
-              <option value="">Любой свободный бокс</option>
-              <option value="1">Бокс №1 (свободен)</option>
-              <option value="2">Бокс №2 (свободен)</option>
-              <option value="3">Бокс №3 (свободен)</option>
-              <option value="4">Бокс №4 (свободен)</option>
-            </select>
+            <div class="form-group">
+              <label for="client-box">Выбранный бокс</label>
+              <select id="client-box" name="box">
+                <option value="">Любой свободный бокс</option>
+                <option value="1">Бокс №1 (свободен)</option>
+                <option value="2">Бокс №2 (свободен)</option>
+                <option value="3">Бокс №3 (свободен)</option>
+                <option value="4">Бокс №4 (свободен)</option>
+              </select>
+            </div>
           </div>
 
           <div class="form-group" id="estimate-summary-group" hidden>

@@ -107,15 +107,50 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", recalcOpenFaqs);
   window.addEventListener("load", recalcOpenFaqs);
 
-  // 4. Booking form validation
+  // 4. Booking form validation + multi-select service chips
   const bookingForm = document.getElementById("booking-form");
+  const serviceChipInputs = Array.from(
+    document.querySelectorAll('#service-chips input[name="services"]')
+  );
+  const serviceHiddenInput = document.getElementById("client-services-hidden");
+
+  let validateServiceField = () => true;
+
+  const syncServiceChips = () => {
+    const selectedLabels = [];
+    serviceChipInputs.forEach((input) => {
+      const chip = input.closest(".service-chip");
+      if (chip) {
+        chip.classList.toggle("is-selected", input.checked);
+      }
+      if (input.checked) {
+        selectedLabels.push(input.dataset.label || input.value);
+      }
+    });
+
+    if (serviceHiddenInput) {
+      serviceHiddenInput.value = selectedLabels.join(", ");
+    }
+    return selectedLabels;
+  };
+
+  const setServiceChip = (key, checked) => {
+    if (!key) return;
+    const target = serviceChipInputs.find((input) => input.value === key);
+    if (!target) return;
+    target.checked = Boolean(checked);
+    syncServiceChips();
+    if (checked) {
+      validateServiceField();
+    }
+  };
 
   if (bookingForm) {
     const statusBox = bookingForm.querySelector(".form-status");
     const fields = {
       name: bookingForm.querySelector('[data-validate="name"]'),
       phone: bookingForm.querySelector('[data-validate="phone"]'),
-      service: bookingForm.querySelector('[data-validate="service"]'),
+      service: serviceHiddenInput,
       date: bookingForm.querySelector('[data-validate="date"]'),
     };
 
@@ -167,7 +202,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       if (key === "service" && !value) {
-        setFieldError(field, "Выберите услугу из списка");
+        setFieldError(field, "Выберите хотя бы одну услугу");
         return false;
       }
 
@@ -180,8 +215,21 @@ document.addEventListener("DOMContentLoaded", () => {
       return true;
     };
 
+    validateServiceField = () => validateField("service");
+
+    serviceChipInputs.forEach((input) => {
+      input.addEventListener("change", () => {
+        syncServiceChips();
+        validateField("service");
+        if (statusBox) {
+          statusBox.textContent = "";
+          statusBox.className = "form-status";
+        }
+      });
+    });
+
     Object.entries(fields).forEach(([key, field]) => {
-      if (!field) return;
+      if (!field || key === "service") return;
       const eventName = field.tagName === "SELECT" || field.type === "date" ? "change" : "input";
       field.addEventListener(eventName, () => {
         validateField(key);
@@ -194,6 +242,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     bookingForm.addEventListener("submit", (event) => {
       event.preventDefault();
+      syncServiceChips();
 
       const results = Object.keys(fields).map((key) => validateField(key));
       const isValid = results.every(Boolean);
@@ -212,6 +261,9 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       bookingForm.reset();
+      syncServiceChips();
+      const summaryGroup = document.getElementById("estimate-summary-group");
+      if (summaryGroup) summaryGroup.hidden = true;
       Object.values(fields).forEach((field) => setFieldError(field, ""));
     });
   }
@@ -307,9 +359,8 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // 8. Service cards subtle 3D mouse tilt + click to preselect service
+  // 8. Service cards subtle 3D mouse tilt + click to preselect service chip
   const serviceCards = Array.from(document.querySelectorAll(".service-card"));
-  const serviceSelect = document.getElementById("client-service");
 
   serviceCards.forEach((card) => {
     card.addEventListener("mouseenter", () => {
@@ -333,8 +384,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     card.addEventListener("click", (event) => {
       const key = card.dataset.serviceKey;
-      if (serviceSelect && key) {
-        serviceSelect.value = key;
+      if (key) {
+        setServiceChip(key, true);
       }
       if (event.target.closest("a")) return;
       const bookingSection = document.getElementById("booking");
@@ -444,7 +495,17 @@ document.addEventListener("DOMContentLoaded", () => {
   calcRows.forEach((row) => {
     const cb = row.querySelector(".calc-checkbox");
     if (!cb) return;
-    cb.addEventListener("change", updateEstimate);
+    cb.addEventListener("change", () => {
+      updateEstimate();
+      const cat = row.dataset.category;
+      if (cat) {
+        const hasCheckedInCat = calcRows.some((r) => {
+          const rCb = r.querySelector(".calc-checkbox");
+          return r.dataset.category === cat && rCb && rCb.checked;
+        });
+        setServiceChip(cat, hasCheckedInCat);
+      }
+    });
   });
 
   priceTabs.forEach((tab) => {
@@ -465,10 +526,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (estimateClear) {
     estimateClear.addEventListener("click", () => {
+      const categoriesToClear = new Set();
       calcRows.forEach((row) => {
         const cb = row.querySelector(".calc-checkbox");
+        if (cb && cb.checked && row.dataset.category) {
+          categoriesToClear.add(row.dataset.category);
+        }
         if (cb) cb.checked = false;
       });
+      categoriesToClear.forEach((cat) => setServiceChip(cat, false));
       if (estimateGroup && estimateInput) {
         estimateGroup.hidden = true;
         estimateInput.value = "";
@@ -480,17 +546,18 @@ document.addEventListener("DOMContentLoaded", () => {
   if (estimateBook) {
     estimateBook.addEventListener("click", () => {
       const { selected, totalPrice } = updateEstimate();
+      if (selected.length > 0) {
+        selected.forEach((row) => {
+          if (row.dataset.category) {
+            setServiceChip(row.dataset.category, true);
+          }
+        });
+      }
       if (estimateGroup && estimateInput && selected.length > 0) {
         const titles = selected.map((row) => row.dataset.title).filter(Boolean);
         const boxPart = boxSelect && boxSelect.value ? ` · Бокс №${boxSelect.value}` : "";
         estimateInput.value = `${titles.join(", ")} (от ${totalPrice.toLocaleString("ru-RU")} ₽${boxPart})`;
         estimateGroup.hidden = false;
-      }
-      if (serviceSelect && selected.length > 0) {
-        const firstCategory = selected[0].dataset.category;
-        if (firstCategory && serviceSelect.querySelector(`option[value="${firstCategory}"]`)) {
-          serviceSelect.value = firstCategory;
-        }
       }
       const bookingSection = document.getElementById("booking");
       if (bookingSection) {
