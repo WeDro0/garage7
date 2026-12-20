@@ -312,6 +312,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const serviceSelect = document.getElementById("client-service");
 
   serviceCards.forEach((card) => {
+    card.addEventListener("mouseenter", () => {
+      card.classList.remove("is-in-view");
+      void card.offsetWidth;
+      card.classList.add("is-in-view");
+    });
+
     card.addEventListener("mousemove", (event) => {
       const rect = card.getBoundingClientRect();
       const x = (event.clientX - rect.left) / rect.width - 0.5;
@@ -339,6 +345,35 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+
+  // Trigger & reset service icon SVG animations on scroll into/out of view
+  if ("IntersectionObserver" in window && serviceCards.length > 0) {
+    const serviceIconObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle("is-in-view", entry.isIntersecting);
+        });
+      },
+      { threshold: 0.35 }
+    );
+
+    serviceCards.forEach((card) => serviceIconObserver.observe(card));
+  }
+
+  // Trigger & reset advantage 01-04 digit reel animations on scroll into/out of view
+  const advCards = Array.from(document.querySelectorAll(".adv-card"));
+  if ("IntersectionObserver" in window && advCards.length > 0) {
+    const advObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          entry.target.classList.toggle("is-in-view", entry.isIntersecting);
+        });
+      },
+      { threshold: 0.35 }
+    );
+
+    advCards.forEach((card) => advObserver.observe(card));
+  }
 
   // 9. Price calculator: category tabs, selection & sticky estimate bar
   const priceTabs = Array.from(document.querySelectorAll(".price-tab"));
@@ -681,13 +716,13 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const applySlide = () => {
+      const perPage = getPerPage();
       const total = getTotalPages();
       if (currentPage >= total) currentPage = total - 1;
       if (currentPage < 0) currentPage = 0;
 
-      const viewportWidth = reviewsViewport.clientWidth;
-      const gap = 20;
-      const offset = currentPage * (viewportWidth + gap);
+      const targetCard = cards[currentPage * perPage];
+      const offset = targetCard ? targetCard.offsetLeft : 0;
       reviewsTrack.style.transform = `translateX(-${offset}px)`;
 
       reviewsWheel.setAttribute("aria-valuemax", String(total));

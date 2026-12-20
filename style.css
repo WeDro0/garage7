@@ -337,11 +337,41 @@ select {
   box-shadow: 0 10px 24px -6px rgba(249, 115, 22, 0.55);
 }
 
+.hero-cta .btn-outline {
+  border-color: rgba(249, 115, 22, 0.55);
+  animation: priceBtnGlow 3.2s ease-in-out infinite;
+}
+
+.hero-cta .btn-outline::after {
+  animation: priceBtnShimmer 3.2s ease-in-out infinite;
+}
+
 .hero-cta .btn-outline:hover,
 .hero-cta .btn-outline:focus-visible {
   border-color: #f97316;
-  background-color: rgba(249, 115, 22, 0.1);
-  box-shadow: 0 10px 22px -8px rgba(249, 115, 22, 0.42);
+  background-color: rgba(249, 115, 22, 0.14);
+  box-shadow: 0 10px 26px -6px rgba(249, 115, 22, 0.58);
+  animation-play-state: paused;
+}
+
+@keyframes priceBtnGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.14);
+    border-color: rgba(249, 115, 22, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 18px -2px rgba(249, 115, 22, 0.42);
+    border-color: #f97316;
+  }
+}
+
+@keyframes priceBtnShimmer {
+  0%, 58% {
+    left: -130%;
+  }
+  82%, 100% {
+    left: 145%;
+  }
 }
 
 .hero-stats {
@@ -711,27 +741,27 @@ select {
   transform-origin: center;
 }
 
-.service-card:hover .icon-oil .oil-drop {
+.service-card.is-in-view .icon-oil .oil-drop {
   transform-box: fill-box;
   transform-origin: center top;
-  animation: oilDropFall 0.9s ease-in-out;
+  animation: oilDropFall 1.8s ease-in-out;
 }
 
-.service-card:hover .icon-oil .oil-ripple {
-  animation: oilRipple 0.9s ease-out;
+.service-card.is-in-view .icon-oil .oil-ripple {
+  animation: oilRipple 1.8s ease-out;
 }
 
 .icon-diag .diag-beam {
   opacity: 0;
 }
 
-.service-card:hover .icon-diag .diag-beam {
-  animation: diagScan 1s ease-in-out infinite;
+.service-card.is-in-view .icon-diag .diag-beam {
+  animation: diagScan 1.9s ease-in-out 2;
 }
 
-.service-card:hover .icon-diag .diag-pulse {
+.service-card.is-in-view .icon-diag .diag-pulse {
   stroke-dasharray: 28;
-  animation: diagPulse 0.85s ease-out;
+  animation: diagPulse 1.7s ease-out;
 }
 
 .icon-tire .tire-wheel {
@@ -739,8 +769,8 @@ select {
   transform-origin: center;
 }
 
-.service-card:hover .icon-tire .tire-wheel {
-  animation: tireSpin 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+.service-card.is-in-view .icon-tire .tire-wheel {
+  animation: tireSpin 1.8s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .icon-brake .brake-rotor {
@@ -748,12 +778,12 @@ select {
   transform-origin: center;
 }
 
-.service-card:hover .icon-brake .brake-rotor {
-  animation: brakeStop 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+.service-card.is-in-view .icon-brake .brake-rotor {
+  animation: brakeStop 1.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.service-card:hover .icon-brake .brake-caliper {
-  animation: brakeFlash 0.8s ease;
+.service-card.is-in-view .icon-brake .brake-caliper {
+  animation: brakeFlash 1.7s ease;
 }
 
 .icon-body .body-dent {
@@ -765,16 +795,16 @@ select {
   opacity: 0;
 }
 
-.service-card:hover .icon-body .body-dent {
-  animation: bodySmooth 0.75s ease forwards;
+.service-card.is-in-view .icon-body .body-dent {
+  animation: bodySmooth 1.6s ease forwards;
 }
 
-.service-card:hover .icon-body .body-spark {
-  animation: bodySpark 0.65s ease;
+.service-card.is-in-view .icon-body .body-spark {
+  animation: bodySpark 1.5s ease;
 }
 
-.service-card:hover .icon-electric .electric-bolt {
-  animation: electricFlicker 0.65s ease;
+.service-card.is-in-view .icon-electric .electric-bolt {
+  animation: electricFlicker 1.4s ease;
 }
 
 @keyframes oilDropFall {
@@ -888,6 +918,10 @@ select {
   display: block;
   height: 1.25em;
   line-height: 1.25;
+}
+
+.adv-card.is-in-view .adv-digit-track {
+  animation: advReelSpin 1.35s cubic-bezier(0.25, 0.8, 0.25, 1) 1;
 }
 
 .adv-card:hover .adv-digit-track {
@@ -1170,11 +1204,13 @@ body.has-estimate {
 /* Reviews Carousel & 3D-perspective 2D Wheel */
 .reviews-viewport {
   overflow: hidden;
-  padding: 6px 2px 10px;
+  padding: 14px 12px 26px;
+  margin: -14px -12px -14px;
   touch-action: pan-y;
 }
 
 .reviews-track {
+  position: relative;
   display: flex;
   gap: 20px;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
