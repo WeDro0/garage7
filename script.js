@@ -107,43 +107,116 @@ document.addEventListener("DOMContentLoaded", () => {
   window.addEventListener("resize", recalcOpenFaqs);
   window.addEventListener("load", recalcOpenFaqs);
 
-  // 4. Booking form validation + multi-select service chips
+  // 4. Booking form validation + categorized multi-select service chips
   const bookingForm = document.getElementById("booking-form");
+  const serviceCatTabs = Array.from(document.querySelectorAll("#service-cat-tabs .service-cat-tab"));
+  const serviceCatPanels = Array.from(document.querySelectorAll("#service-chips .service-cat-panel"));
   const serviceChipInputs = Array.from(
     document.querySelectorAll('#service-chips input[name="services"]')
   );
   const serviceHiddenInput = document.getElementById("client-services-hidden");
+  const servicePickerMeta = document.getElementById("service-picker-meta");
+  const servicePickerCount = document.getElementById("service-picker-count");
+  const servicePickerClear = document.getElementById("service-picker-clear");
 
   let validateServiceField = () => true;
+  let syncCalcFromChip = () => {};
+
+  const formatServicesWordLocal = (count) => {
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 === 1 && mod100 !== 11) return "услуга";
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "услуги";
+    return "услуг";
+  };
+
+  const switchServiceCat = (catKey) => {
+    if (!catKey) return;
+    serviceCatTabs.forEach((tab) => {
+      const isMatch = tab.dataset.cat === catKey;
+      tab.classList.toggle("is-active", isMatch);
+      tab.setAttribute("aria-selected", String(isMatch));
+    });
+    serviceCatPanels.forEach((panel) => {
+      panel.classList.toggle("is-active", panel.dataset.catPanel === catKey);
+    });
+  };
+
+  serviceCatTabs.forEach((tab) => {
+    tab.addEventListener("click", () => switchServiceCat(tab.dataset.cat));
+  });
 
   const syncServiceChips = () => {
-    const selectedLabels = [];
+    const selectedMap = new Map();
+    const catsWithSelected = new Set();
+
     serviceChipInputs.forEach((input) => {
       const chip = input.closest(".service-chip");
       if (chip) {
         chip.classList.toggle("is-selected", input.checked);
       }
       if (input.checked) {
-        selectedLabels.push(input.dataset.label || input.value);
+        selectedMap.set(input.value, input.dataset.label || input.value);
+        if (input.dataset.cat) {
+          catsWithSelected.add(input.dataset.cat);
+        }
       }
     });
+
+    serviceCatTabs.forEach((tab) => {
+      tab.classList.toggle("has-selected", catsWithSelected.has(tab.dataset.cat));
+    });
+
+    const selectedLabels = Array.from(selectedMap.values());
+    const count = selectedLabels.length;
 
     if (serviceHiddenInput) {
       serviceHiddenInput.value = selectedLabels.join(", ");
     }
+    if (servicePickerMeta && servicePickerCount) {
+      servicePickerMeta.hidden = count === 0;
+      servicePickerCount.textContent = `Выбрано: ${count} ${formatServicesWordLocal(count)}`;
+    }
     return selectedLabels;
   };
 
-  const setServiceChip = (key, checked) => {
-    if (!key) return;
-    const target = serviceChipInputs.find((input) => input.value === key);
-    if (!target) return;
-    target.checked = Boolean(checked);
+  const setServiceChip = (serviceId, checked, openCat) => {
+    if (!serviceId) return;
+    const matches = serviceChipInputs.filter((input) => input.value === serviceId);
+    if (matches.length === 0) return;
+
+    matches.forEach((input) => {
+      input.checked = Boolean(checked);
+    });
     syncServiceChips();
+
+    if (openCat) {
+      switchServiceCat(openCat);
+    } else if (checked && matches[0].dataset.cat) {
+      switchServiceCat(matches[0].dataset.cat);
+    }
     if (checked) {
       validateServiceField();
     }
   };
+
+  if (servicePickerClear) {
+    servicePickerClear.addEventListener("click", () => {
+      serviceChipInputs.forEach((input) => {
+        if (input.checked) {
+          input.checked = false;
+          syncCalcFromChip(input.value, false);
+        }
+      });
+      syncServiceChips();
+      const summaryGroup = document.getElementById("estimate-summary-group");
+      const summaryInput = document.getElementById("client-estimate");
+      if (summaryGroup && summaryInput) {
+        summaryGroup.hidden = true;
+        summaryInput.value = "";
+      }
+    });
+  }
 
   if (bookingForm) {
     const statusBox = bookingForm.querySelector(".form-status");
@@ -219,7 +292,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     serviceChipInputs.forEach((input) => {
       input.addEventListener("change", () => {
+        const val = input.value;
+        const isChecked = input.checked;
+        serviceChipInputs.forEach((other) => {
+          if (other !== input && other.value === val) {
+            other.checked = isChecked;
+          }
+        });
         syncServiceChips();
+        syncCalcFromChip(val, isChecked);
         validateField("service");
         if (statusBox) {
           statusBox.textContent = "";
@@ -384,8 +465,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
     card.addEventListener("click", (event) => {
       const key = card.dataset.serviceKey;
+      const defaultServiceByCard = {
+        oil: "oil-engine",
+        diag: "diag-suspension",
+        tires: "tires-complex",
+        brakes: "brakes-pads",
+        body: "body-paint",
+        electric: "diag-electric",
+      };
       if (key) {
-        setServiceChip(key, true);
+        const targetServiceId = defaultServiceByCard[key];
+        if (targetServiceId) {
+          setServiceChip(targetServiceId, true, key);
+          syncCalcFromChip(targetServiceId, true);
+        } else {
+          switchServiceCat(key);
+        }
       }
       if (event.target.closest("a")) return;
       const bookingSection = document.getElementById("booking");
@@ -492,18 +587,30 @@ document.addEventListener("DOMContentLoaded", () => {
     return { selected, totalPrice };
   };
 
+  syncCalcFromChip = (serviceId, checked) => {
+    const matchingRows = calcRows.filter((row) => row.dataset.serviceId === serviceId);
+    if (matchingRows.length === 0) return;
+    let changed = false;
+    matchingRows.forEach((row) => {
+      const cb = row.querySelector(".calc-checkbox");
+      if (cb && cb.checked !== Boolean(checked)) {
+        cb.checked = Boolean(checked);
+        changed = true;
+      }
+    });
+    if (changed) {
+      updateEstimate();
+    }
+  };
+
   calcRows.forEach((row) => {
     const cb = row.querySelector(".calc-checkbox");
     if (!cb) return;
     cb.addEventListener("change", () => {
       updateEstimate();
-      const cat = row.dataset.category;
-      if (cat) {
-        const hasCheckedInCat = calcRows.some((r) => {
-          const rCb = r.querySelector(".calc-checkbox");
-          return r.dataset.category === cat && rCb && rCb.checked;
-        });
-        setServiceChip(cat, hasCheckedInCat);
+      const serviceId = row.dataset.serviceId;
+      if (serviceId) {
+        setServiceChip(serviceId, cb.checked, cb.checked ? row.dataset.category : undefined);
       }
     });
   });
@@ -526,15 +633,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (estimateClear) {
     estimateClear.addEventListener("click", () => {
-      const categoriesToClear = new Set();
       calcRows.forEach((row) => {
         const cb = row.querySelector(".calc-checkbox");
-        if (cb && cb.checked && row.dataset.category) {
-          categoriesToClear.add(row.dataset.category);
+        if (cb && cb.checked && row.dataset.serviceId) {
+          setServiceChip(row.dataset.serviceId, false);
         }
         if (cb) cb.checked = false;
       });
-      categoriesToClear.forEach((cat) => setServiceChip(cat, false));
       if (estimateGroup && estimateInput) {
         estimateGroup.hidden = true;
         estimateInput.value = "";
@@ -547,9 +652,13 @@ document.addEventListener("DOMContentLoaded", () => {
     estimateBook.addEventListener("click", () => {
       const { selected, totalPrice } = updateEstimate();
       if (selected.length > 0) {
-        selected.forEach((row) => {
-          if (row.dataset.category) {
-            setServiceChip(row.dataset.category, true);
+        selected.forEach((row, idx) => {
+          if (row.dataset.serviceId) {
+            setServiceChip(
+              row.dataset.serviceId,
+              true,
+              idx === 0 ? row.dataset.category : undefined
+            );
           }
         });
       }
