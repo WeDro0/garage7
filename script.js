@@ -1,1055 +1,977 @@
-document.addEventListener("DOMContentLoaded", () => {
-  const header = document.querySelector(".site-header");
-  const burgerBtn = document.getElementById("burger-btn");
-  const mainNav = document.getElementById("main-nav");
-  const navLinks = Array.from(document.querySelectorAll(".nav-list a"));
+/* ==========================================================================
+   КОНФИГУРАЦИЯ САЙТА — все контакты, цены и настройки Telegram в одном месте
+   ========================================================================== */
 
-  // 1. Mobile burger menu
-  const setMenuState = (isOpen) => {
-    document.body.classList.toggle("menu-open", isOpen);
-    if (mainNav) {
-      mainNav.classList.toggle("menu-open", isOpen);
+const TELEGRAM_BOT_TOKEN = ''; // Вставьте токен бота от @BotFather
+const TELEGRAM_CHAT_ID = '';   // Вставьте ID чата или канала
+
+const SITE_CONFIG = {
+  brandName: 'Мастерская кузовного ремонта',
+  district: 'СЗАО · Строгино',
+  addressFull: 'г. Москва, ул. Твардовского, 8, корпус 4, этаж 6 (СЗАО, Строгино)',
+  addressShort: 'ул. Твардовского, 8к4 · эт. 6',
+  phoneDisplay: '+7 (903) 203-15-67',
+  phoneRaw: '79032031567',
+  phoneHref: 'tel:+79032031567',
+  whatsapp: 'https://wa.me/79032031567',
+  telegram: 'https://t.me/+79032031567',
+  yandexReviewsUrl: 'https://yandex.ru/maps/?text=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0%2C%20%D1%83%D0%BB.%20%D0%A2%D0%B2%D0%B0%D1%80%D0%B4%D0%BE%D0%B2%D1%81%D0%BA%D0%BE%D0%B3%D0%BE%2C%208%2C%20%D0%BA%D0%BE%D1%80%D0%BF%D1%83%D1%81%204',
+  yandexRouteUrl: 'https://yandex.ru/maps/?rtext=~55.7985%2C37.3976&rtt=auto',
+  ratingDisplay: '4.7 ★ (18 оценок)',
+  award: 'Хорошее место 2026',
+  workHours: 'Ежедневно 09:00–21:00',
+  workStatus: 'Открыто до 21:00',
+  serviceCategories: [
+    'Кузовной ремонт',
+    'Покраска',
+    'Пороги и днище',
+    'Бамперы, капот, крылья',
+    'Сварка и переварка',
+    'Антикор',
+    'Диагностика и осмотр'
+  ],
+  catalog: [
+    {
+      id: 'dent-pull',
+      category: 'Кузовной ремонт',
+      title: 'Рихтовка',
+      priceFrom: 3000,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 2,
+      days: 'от 1 дня',
+      shortDesc: 'Вытяжка и устранение вмятин элементов кузова с сохранением заводской геометрии.'
+    },
+    {
+      id: 'body-panel-repair',
+      category: 'Кузовной ремонт',
+      title: 'Ремонт крыла / двери / крыши / стоек / арок / днища / боковины',
+      priceFrom: 4500,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 3,
+      days: 'от 1–2 дней',
+      shortDesc: 'Восстановление кузовных панелей и силовых элементов по заводским зазорам.'
+    },
+    {
+      id: 'paint-element',
+      category: 'Покраска',
+      title: 'Покраска одного элемента',
+      priceFrom: 12000,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 2,
+      days: 'от 1–2 дней',
+      shortDesc: 'Подбор оттенка, подготовка, покраска в специализированной камере и сушка.'
+    },
+    {
+      id: 'paint-full',
+      category: 'Покраска',
+      title: 'Полная покраска автомобиля',
+      priceFrom: 60000,
+      isFrom: true,
+      minDays: 5,
+      maxDays: 8,
+      days: 'от 5 дней',
+      shortDesc: 'Комплексная подготовка и полный окрас кузова с применением качественных лаков и грунтов.'
+    },
+    {
+      id: 'sill-replace',
+      category: 'Пороги и днище',
+      title: 'Замена порогов',
+      priceFrom: 4000,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 2,
+      days: 'от 1–2 дней',
+      shortDesc: 'Демонтаж корродированных порогов, вварка новых элементов и обработка швов.'
+    },
+    {
+      id: 'floor-repair',
+      category: 'Пороги и днище',
+      title: 'Ремонт днища и усиление коробов',
+      priceFrom: 4500,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 3,
+      days: 'от 1–2 дней',
+      shortDesc: 'Восстановление прогнивших участков днища, поддомкратников и внутренних усилителей.'
+    },
+    {
+      id: 'bumper-repair',
+      category: 'Бамперы, капот, крылья',
+      title: 'Ремонт бампера',
+      priceFrom: 3500,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 1,
+      days: 'от 1 дня',
+      shortDesc: 'Пайка трещин, восстановление креплений и геометрии пластиковых бамперов.'
+    },
+    {
+      id: 'hood-replace',
+      category: 'Бамперы, капот, крылья',
+      title: 'Замена капота',
+      priceFrom: 1000,
+      isFrom: false,
+      minDays: 1,
+      maxDays: 1,
+      days: '1 день',
+      shortDesc: 'Снятие, установка нового капота и точная регулировка зазоров.'
+    },
+    {
+      id: 'hood-partial',
+      category: 'Бамперы, капот, крылья',
+      title: 'Частичная замена капота',
+      priceFrom: 1000,
+      isFrom: false,
+      minDays: 1,
+      maxDays: 1,
+      days: '1 день',
+      shortDesc: 'Локальный ремонт и восстановление повреждённой части капота.'
+    },
+    {
+      id: 'welding-body',
+      category: 'Сварка и переварка',
+      title: 'Сварочные работы по кузову',
+      priceFrom: 2500,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 2,
+      days: 'от 1 дня',
+      shortDesc: 'Аргоновая и полуавтоматическая сварка элементов кузова, арок и креплений.'
+    },
+    {
+      id: 'windshield-panel-weld',
+      category: 'Сварка и переварка',
+      title: 'Переварка планки под лобовым стеклом',
+      priceFrom: 6000,
+      isFrom: true,
+      minDays: 1,
+      maxDays: 2,
+      days: '1–2 дня',
+      shortDesc: 'Удаление очагов коррозии рамки лобового стекла, переварка и герметизация.'
+    },
+    {
+      id: 'anticor-sills',
+      category: 'Антикор',
+      title: 'Антикоррозийная обработка порогов',
+      priceFrom: 999,
+      isFrom: false,
+      minDays: 1,
+      maxDays: 1,
+      days: '1 день',
+      shortDesc: 'Зачистка и нанесение защитного антикоррозийного состава на пороги.'
+    },
+    {
+      id: 'anticor-cavities',
+      category: 'Антикор',
+      title: 'Обработка скрытых полостей порогов',
+      priceFrom: 1000,
+      isFrom: false,
+      minDays: 1,
+      maxDays: 1,
+      days: '1 день',
+      shortDesc: 'Консервация внутренних полостей проникающими антикор-составами.'
+    },
+    {
+      id: 'anticor-protect',
+      category: 'Антикор',
+      title: 'Защита порогов от коррозии',
+      priceFrom: 999,
+      isFrom: false,
+      minDays: 1,
+      maxDays: 1,
+      days: '1 день',
+      shortDesc: 'Антигравийное и защитное покрытие наружной зоны порогов.'
+    },
+    {
+      id: 'diag-complex',
+      category: 'Диагностика и осмотр',
+      title: 'Диагностика авто / комплексное восстановление автомобиля',
+      priceFrom: 1000,
+      isFrom: false,
+      minDays: 1,
+      maxDays: 1,
+      days: 'в день обращения',
+      shortDesc: 'Дефектовка, замер геометрии, расчёт сметы и подбор вариантов по запчастям.'
     }
-    if (burgerBtn) {
-      burgerBtn.setAttribute("aria-expanded", String(isOpen));
-      burgerBtn.setAttribute("aria-label", isOpen ? "Закрыть меню" : "Открыть меню");
+  ]
+};
+
+// Единый источник для калькулятора и каталога
+SITE_CONFIG.calculatorItems = SITE_CONFIG.catalog;
+
+const selectedCalcIds = new Set();
+let activeServiceCategory = 'Все';
+let serviceSearchQuery = '';
+let activeCalcCategory = 'Все';
+
+function formatServicePrice(item) {
+  const num = item.priceFrom.toLocaleString('ru-RU');
+  return item.isFrom ? `от ${num} ₽` : `${num} ₽`;
+}
+
+/* ==========================================================================
+   ИНИЦИАЛИЗАЦИЯ КОНФИГА В DOM
+   ========================================================================== */
+
+function hydrateSiteConfig() {
+  document.querySelectorAll('[data-config]').forEach((el) => {
+    const key = el.getAttribute('data-config');
+    if (SITE_CONFIG[key]) {
+      el.textContent = SITE_CONFIG[key];
     }
-  };
+  });
 
-  if (burgerBtn && mainNav) {
-    burgerBtn.addEventListener("click", () => {
-      const isOpen = !document.body.classList.contains("menu-open");
-      setMenuState(isOpen);
-    });
+  document.querySelectorAll('[data-config-href]').forEach((el) => {
+    const key = el.getAttribute('data-config-href');
+    if (SITE_CONFIG[key]) {
+      el.setAttribute('href', SITE_CONFIG[key]);
+    }
+  });
 
-    navLinks.forEach((link) => {
-      link.addEventListener("click", () => setMenuState(false));
-    });
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && document.body.classList.contains("menu-open")) {
-        setMenuState(false);
-        burgerBtn.focus();
-      }
-    });
-
-    window.addEventListener("resize", () => {
-      if (window.innerWidth > 768 && document.body.classList.contains("menu-open")) {
-        setMenuState(false);
-      }
+  const serviceSelect = document.getElementById('clientService');
+  if (serviceSelect) {
+    SITE_CONFIG.catalog.forEach((srv) => {
+      const option = document.createElement('option');
+      const priceLabel = formatServicePrice(srv);
+      option.value = `${srv.title} (${priceLabel})`;
+      option.textContent = `${srv.title} — ${priceLabel}`;
+      serviceSelect.appendChild(option);
     });
   }
+}
 
-  // 2. Smooth anchor scrolling with header offset
-  const getHeaderHeight = () => (header ? header.getBoundingClientRect().height : 0);
+/* ==========================================================================
+   ШАПКА ПРИ СКРОЛЛЕ
+   ========================================================================== */
 
-  document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-    anchor.addEventListener("click", (event) => {
-      const targetId = anchor.getAttribute("href");
-      if (!targetId || targetId === "#") return;
+function initHeaderScroll() {
+  const header = document.querySelector('.site-header');
+  if (!header) return;
 
-      const targetEl = document.querySelector(targetId);
-      if (!targetEl) return;
-
-      event.preventDefault();
-      const offsetTop =
-        targetEl.getBoundingClientRect().top + window.scrollY - getHeaderHeight() - 8;
-
-      window.scrollTo({
-        top: Math.max(0, offsetTop),
-        behavior: "smooth",
-      });
-    });
-  });
-
-  // 3. FAQ accordion with smooth height animation
-  const faqItems = Array.from(document.querySelectorAll(".faq-item"));
-
-  const syncFaqHeight = (item, open) => {
-    const answer = item.querySelector(".faq-answer");
-    const btn = item.querySelector(".faq-question");
-    if (!answer) return;
-
-    item.classList.toggle("active", open);
-    item.classList.toggle("open", open);
-    if (btn) {
-      btn.setAttribute("aria-expanded", String(open));
-    }
-
-    answer.style.maxHeight = open ? `${answer.scrollHeight}px` : "0px";
+  const onScroll = () => {
+    header.classList.toggle('is-scrolled', window.scrollY > 12);
   };
 
-  faqItems.forEach((item) => {
-    const isInitiallyOpen =
-      item.classList.contains("active") || item.classList.contains("open");
-    syncFaqHeight(item, isInitiallyOpen);
+  onScroll();
+  window.addEventListener('scroll', onScroll, { passive: true });
+}
 
-    const btn = item.querySelector(".faq-question");
-    if (!btn) return;
+/* ==========================================================================
+   ПАРАЛЛАКС ФОНОВОЙ СЕТКИ И ЛИНИЙ В HERO
+   ========================================================================== */
 
-    btn.addEventListener("click", () => {
-      const isOpen = item.classList.contains("open") || item.classList.contains("active");
-      syncFaqHeight(item, !isOpen);
-    });
-  });
+function initHeroParallax() {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) return;
 
-  const recalcOpenFaqs = () => {
-    faqItems.forEach((item) => {
-      if (item.classList.contains("open") || item.classList.contains("active")) {
-        const answer = item.querySelector(".faq-answer");
-        if (answer) {
-          answer.style.maxHeight = `${answer.scrollHeight}px`;
-        }
-      }
-    });
-  };
+  const layers = Array.from(document.querySelectorAll('[data-parallax]'));
+  if (!layers.length) return;
 
-  window.addEventListener("resize", recalcOpenFaqs);
-  window.addEventListener("load", recalcOpenFaqs);
+  let targetX = 0;
+  let targetY = 0;
+  let currentX = 0;
+  let currentY = 0;
+  let scrollOffset = 0;
 
-  // 4. Booking form validation + categorized multi-select service chips
-  const bookingForm = document.getElementById("booking-form");
-  const serviceCatTabs = Array.from(document.querySelectorAll("#service-cat-tabs .service-cat-tab"));
-  const serviceCatPanels = Array.from(document.querySelectorAll("#service-chips .service-cat-panel"));
-  const serviceChipInputs = Array.from(
-    document.querySelectorAll('#service-chips input[name="services"]')
+  window.addEventListener(
+    'mousemove',
+    (e) => {
+      const nx = e.clientX / window.innerWidth - 0.5;
+      const ny = e.clientY / window.innerHeight - 0.5;
+      targetX = nx * 26;
+      targetY = ny * 20;
+    },
+    { passive: true }
   );
-  const serviceHiddenInput = document.getElementById("client-services-hidden");
-  const servicePickerMeta = document.getElementById("service-picker-meta");
-  const servicePickerCount = document.getElementById("service-picker-count");
-  const servicePickerClear = document.getElementById("service-picker-clear");
 
-  let validateServiceField = () => true;
-  let syncCalcFromChip = () => {};
+  window.addEventListener(
+    'scroll',
+    () => {
+      scrollOffset = Math.min(window.scrollY, 800) * 0.14;
+    },
+    { passive: true }
+  );
 
-  const formatServicesWordLocal = (count) => {
-    const mod10 = count % 10;
-    const mod100 = count % 100;
-    if (mod10 === 1 && mod100 !== 11) return "услуга";
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "услуги";
-    return "услуг";
-  };
+  function tick() {
+    currentX += (targetX - currentX) * 0.08;
+    currentY += (targetY - currentY) * 0.08;
 
-  const switchServiceCat = (catKey) => {
-    if (!catKey) return;
-    serviceCatTabs.forEach((tab) => {
-      const isMatch = tab.dataset.cat === catKey;
-      tab.classList.toggle("is-active", isMatch);
-      tab.setAttribute("aria-selected", String(isMatch));
+    layers.forEach((layer) => {
+      const speed = parseFloat(layer.getAttribute('data-parallax')) || 0.2;
+      const x = (currentX * speed).toFixed(2);
+      const y = (currentY * speed + scrollOffset * speed).toFixed(2);
+      layer.style.transform = `translate3d(${x}px, ${y}px, 0)`;
     });
-    serviceCatPanels.forEach((panel) => {
-      panel.classList.toggle("is-active", panel.dataset.catPanel === catKey);
-    });
-  };
 
-  serviceCatTabs.forEach((tab) => {
-    tab.addEventListener("click", () => switchServiceCat(tab.dataset.cat));
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+}
+
+/* ==========================================================================
+   МАСКА ТЕЛЕФОНА И БАЗОВАЯ ОБРАБОТКА ФОРМЫ (ЭТАП 1)
+   ========================================================================== */
+
+function initPhoneMask() {
+  const phoneInput = document.getElementById('clientPhone');
+  if (!phoneInput) return;
+
+  phoneInput.addEventListener('input', () => {
+    let digits = phoneInput.value.replace(/\D/g, '');
+    if (digits.startsWith('8')) {
+      digits = '7' + digits.slice(1);
+    } else if (digits.length > 0 && !digits.startsWith('7')) {
+      digits = '7' + digits;
+    }
+    digits = digits.slice(0, 11);
+
+    let formatted = '';
+    if (digits.length > 0) formatted = '+7';
+    if (digits.length > 1) formatted += ' (' + digits.slice(1, 4);
+    if (digits.length >= 4) formatted += ') ' + digits.slice(4, 7);
+    if (digits.length >= 7) formatted += '-' + digits.slice(7, 9);
+    if (digits.length >= 9) formatted += '-' + digits.slice(9, 11);
+
+    phoneInput.value = formatted;
   });
+}
 
-  const syncServiceChips = () => {
-    const selectedMap = new Map();
-    const catsWithSelected = new Set();
+function initQuickBookingForm() {
+  const form = document.getElementById('bookingForm');
+  const statusEl = document.getElementById('formStatus');
+  if (!form || !statusEl) return;
 
-    serviceChipInputs.forEach((input) => {
-      const chip = input.closest(".service-chip");
-      if (chip) {
-        chip.classList.toggle("is-selected", input.checked);
-      }
-      if (input.checked) {
-        selectedMap.set(input.value, input.dataset.label || input.value);
-        if (input.dataset.cat) {
-          catsWithSelected.add(input.dataset.cat);
-        }
-      }
-    });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
 
-    serviceCatTabs.forEach((tab) => {
-      tab.classList.toggle("has-selected", catsWithSelected.has(tab.dataset.cat));
-    });
+    const nameInput = document.getElementById('clientName');
+    const phoneInput = document.getElementById('clientPhone');
+    const serviceInput = document.getElementById('clientService');
+    const submitBtn = document.getElementById('bookingSubmitBtn');
 
-    const selectedLabels = Array.from(selectedMap.values());
-    const count = selectedLabels.length;
+    nameInput.classList.remove('is-error');
+    phoneInput.classList.remove('is-error');
+    statusEl.textContent = '';
 
-    if (serviceHiddenInput) {
-      serviceHiddenInput.value = selectedLabels.join(", ");
-    }
-    if (servicePickerMeta && servicePickerCount) {
-      servicePickerMeta.hidden = count === 0;
-      servicePickerCount.textContent = `Выбрано: ${count} ${formatServicesWordLocal(count)}`;
-    }
-    return selectedLabels;
-  };
+    const name = nameInput.value.trim();
+    const phone = phoneInput.value.trim();
+    const digits = phone.replace(/\D/g, '');
 
-  const setServiceChip = (serviceId, checked, openCat) => {
-    if (!serviceId) return;
-    const matches = serviceChipInputs.filter((input) => input.value === serviceId);
-    if (matches.length === 0) return;
-
-    matches.forEach((input) => {
-      input.checked = Boolean(checked);
-    });
-    syncServiceChips();
-
-    if (openCat) {
-      switchServiceCat(openCat);
-    } else if (checked && matches[0].dataset.cat) {
-      switchServiceCat(matches[0].dataset.cat);
-    }
-    if (checked) {
-      validateServiceField();
-    }
-  };
-
-  if (servicePickerClear) {
-    servicePickerClear.addEventListener("click", () => {
-      serviceChipInputs.forEach((input) => {
-        if (input.checked) {
-          input.checked = false;
-          syncCalcFromChip(input.value, false);
-        }
-      });
-      syncServiceChips();
-      const summaryGroup = document.getElementById("estimate-summary-group");
-      const summaryInput = document.getElementById("client-estimate");
-      if (summaryGroup && summaryInput) {
-        summaryGroup.hidden = true;
-        summaryInput.value = "";
-      }
-    });
-  }
-
-  if (bookingForm) {
-    const statusBox = bookingForm.querySelector(".form-status");
-    const fields = {
-      name: bookingForm.querySelector('[data-validate="name"]'),
-      phone: bookingForm.querySelector('[data-validate="phone"]'),
-      service: serviceHiddenInput,
-      date: bookingForm.querySelector('[data-validate="date"]'),
-    };
-
-    if (fields.date) {
-      const today = new Date().toISOString().split("T")[0];
-      fields.date.min = today;
+    if (name.length < 2) {
+      nameInput.classList.add('is-error');
+      statusEl.textContent = 'Укажите ваше имя.';
+      nameInput.focus();
+      return;
     }
 
-    const setFieldError = (field, message) => {
-      if (!field) return;
-      const group = field.closest(".form-group");
-      const errorEl = bookingForm.querySelector(`[data-error-for="${field.name}"]`);
+    if (digits.length < 11) {
+      phoneInput.classList.add('is-error');
+      statusEl.textContent = 'Введите корректный номер телефона.';
+      phoneInput.focus();
+      return;
+    }
 
-      if (group) {
-        group.classList.toggle("has-error", Boolean(message));
-      }
-      if (errorEl) {
-        errorEl.textContent = message || "";
-      }
-    };
+    const syncedItems = getSelectedCalculatorItems();
+    const messageLines = [
+      `Новая заявка — ${SITE_CONFIG.brandName}`,
+      `Имя: ${name}`,
+      `Телефон: ${phone}`,
+      `Услуга: ${serviceInput ? serviceInput.value : 'Не указана'}`
+    ];
 
-    const validateField = (key) => {
-      const field = fields[key];
-      if (!field) return true;
+    if (syncedItems.length) {
+      const totalSum = syncedItems.reduce((acc, item) => acc + item.priceFrom, 0);
+      messageLines.push(
+        `Смета (${syncedItems.length}): ${syncedItems.map((i) => i.title).join('; ')}`,
+        `Ориентир по смете: от ${totalSum.toLocaleString('ru-RU')} ₽`
+      );
+    }
 
-      const value = field.value.trim();
+    const messageText = messageLines.join('\n');
 
-      if (key === "name") {
-        if (!value) {
-          setFieldError(field, "Введите ваше имя");
-          return false;
-        }
-        if (value.length < 2) {
-          setFieldError(field, "Имя должно содержать минимум 2 символа");
-          return false;
-        }
-      }
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Отправляем...';
 
-      if (key === "phone") {
-        const digits = value.replace(/\D/g, "");
-        if (!value) {
-          setFieldError(field, "Укажите номер телефона");
-          return false;
-        }
-        if (digits.length < 10 || digits.length > 15) {
-          setFieldError(field, "Введите корректный номер телефона (от 10 цифр)");
-          return false;
-        }
-      }
+    const waLink = `${SITE_CONFIG.whatsapp}?text=${encodeURIComponent(messageText)}`;
 
-      if (key === "service" && !value) {
-        setFieldError(field, "Выберите хотя бы одну услугу");
-        return false;
-      }
-
-      if (key === "date" && !value) {
-        setFieldError(field, "Выберите желаемую дату визита");
-        return false;
-      }
-
-      setFieldError(field, "");
-      return true;
-    };
-
-    validateServiceField = () => validateField("service");
-
-    serviceChipInputs.forEach((input) => {
-      input.addEventListener("change", () => {
-        const val = input.value;
-        const isChecked = input.checked;
-        serviceChipInputs.forEach((other) => {
-          if (other !== input && other.value === val) {
-            other.checked = isChecked;
+    try {
+      if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+        const res = await fetch(
+          `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              chat_id: TELEGRAM_CHAT_ID,
+              text: messageText
+            })
           }
-        });
-        syncServiceChips();
-        syncCalcFromChip(val, isChecked);
-        validateField("service");
-        if (statusBox) {
-          statusBox.textContent = "";
-          statusBox.className = "form-status";
-        }
-      });
-    });
-
-    Object.entries(fields).forEach(([key, field]) => {
-      if (!field || key === "service") return;
-      const eventName = field.tagName === "SELECT" || field.type === "date" ? "change" : "input";
-      field.addEventListener(eventName, () => {
-        validateField(key);
-        if (statusBox) {
-          statusBox.textContent = "";
-          statusBox.className = "form-status";
-        }
-      });
-    });
-
-    bookingForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      syncServiceChips();
-
-      const results = Object.keys(fields).map((key) => validateField(key));
-      const isValid = results.every(Boolean);
-
-      if (!isValid) {
-        if (statusBox) {
-          statusBox.textContent = "Проверьте корректность заполнения полей.";
-          statusBox.className = "form-status is-error";
-        }
-        return;
+        );
+        if (!res.ok) throw new Error('Telegram API error');
       }
 
-      if (statusBox) {
-        statusBox.textContent = "Заявка принята! Мастер-приёмщик свяжется с вами в течение 10 минут.";
-        statusBox.className = "form-status is-success";
-      }
+      statusEl.innerHTML = `Заявка принята. Мастер свяжется с вами в ближайшее время. <a href="${waLink}" target="_blank" rel="noopener noreferrer">Отправить фото в WhatsApp →</a>`;
+      form.reset();
+      clearAllCalcItems();
+    } catch (err) {
+      statusEl.innerHTML = `Не удалось отправить автоматически. <a href="${waLink}" target="_blank" rel="noopener noreferrer">Отправить заявку в WhatsApp →</a>`;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Отправить заявку';
+    }
+  });
+}
 
-      bookingForm.reset();
-      syncServiceChips();
-      const summaryGroup = document.getElementById("estimate-summary-group");
-      if (summaryGroup) summaryGroup.hidden = true;
-      Object.values(fields).forEach((field) => setFieldError(field, ""));
-    });
+/* ==========================================================================
+   ПОВТОРЯЮЩИЕСЯ SCROLL-REVEAL АНИМАЦИИ, ТРИ РАМКИ И СЧЁТЧИКИ
+   (срабатывают каждый раз при входе в область видимости и сбрасываются при выходе)
+   ========================================================================== */
+
+let revealObserver = null;
+const frameSettleTimers = new WeakMap();
+const counterRafIds = new WeakMap();
+
+function observeRevealElements(root = document) {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets = root.querySelectorAll('[data-reveal]');
+
+  if (prefersReduced || !('IntersectionObserver' in window)) {
+    targets.forEach((el) => el.classList.add('is-visible'));
+    return;
   }
 
-  // 5. Scroll reveal with IntersectionObserver
-  const revealEls = Array.from(document.querySelectorAll(".reveal"));
-
-  if ("IntersectionObserver" in window && revealEls.length > 0) {
-    revealEls.forEach((el) => el.classList.add("is-hidden"));
-
-    const revealObserver = new IntersectionObserver(
-      (entries, observer) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.remove("is-hidden");
-          entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-    );
-
-    revealEls.forEach((el) => revealObserver.observe(el));
-  } else {
-    revealEls.forEach((el) => el.classList.add("is-visible"));
-  }
-
-  // 6. Active menu item highlight on scroll
-  const sections = navLinks
-    .map((link) => {
-      const id = link.getAttribute("href");
-      const section = id && id.startsWith("#") ? document.querySelector(id) : null;
-      return section ? { link, section } : null;
-    })
-    .filter(Boolean);
-
-  const setActiveNav = (activeId) => {
-    navLinks.forEach((link) => {
-      const isMatch = link.getAttribute("href") === `#${activeId}`;
-      link.classList.toggle("is-active", isMatch);
-    });
-  };
-
-  if ("IntersectionObserver" in window && sections.length > 0) {
-    const navObserver = new IntersectionObserver(
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
-            setActiveNav(entry.target.id);
+            entry.target.classList.add('is-visible');
+          } else {
+            entry.target.classList.remove('is-visible');
           }
         });
       },
-      {
-        rootMargin: "-35% 0px -55% 0px",
-        threshold: 0,
-      }
+      { threshold: 0.08, rootMargin: '0px 0px -16px 0px' }
     );
-
-    sections.forEach(({ section }) => navObserver.observe(section));
   }
 
-  // 7. Hero live boxes selection
-  const boxButtons = Array.from(document.querySelectorAll(".box-card.is-free[data-box]"));
-  const boxSelect = document.getElementById("client-box");
+  targets.forEach((el) => revealObserver.observe(el));
+}
 
-  const selectBox = (boxNumber) => {
-    boxButtons.forEach((btn) => {
-      const isMatch = btn.dataset.box === String(boxNumber);
-      btn.classList.toggle("is-selected", isMatch);
-      btn.setAttribute("aria-pressed", String(isMatch));
-      const stateEl = btn.querySelector(".box-state");
-      if (stateEl) {
-        stateEl.textContent = isMatch ? "Выбран" : "Свободен";
-      }
-    });
+function initScrollReveals() {
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const frameEls = document.querySelectorAll('[data-frame-reveal]');
 
-    if (boxSelect) {
-      boxSelect.value = boxNumber ? String(boxNumber) : "";
-    }
-  };
+  observeRevealElements(document);
 
-  boxButtons.forEach((btn) => {
-    btn.setAttribute("aria-pressed", "false");
-    btn.addEventListener("click", () => {
-      const alreadySelected = btn.classList.contains("is-selected");
-      selectBox(alreadySelected ? "" : btn.dataset.box);
-    });
-  });
+  if (!frameEls.length) return;
 
-  if (boxSelect) {
-    boxSelect.addEventListener("change", () => {
-      selectBox(boxSelect.value);
-    });
+  if (prefersReduced || !('IntersectionObserver' in window)) {
+    frameEls.forEach((el) => el.classList.add('is-visible', 'is-settled'));
+    return;
   }
 
-  // 8. Service cards subtle 3D mouse tilt + click to preselect service chip
-  const serviceCards = Array.from(document.querySelectorAll(".service-card"));
+  // Наблюдаем каждую рамку отдельно — корректно работает и на десктопе (3 в ряд), и на мобильном тач-скролле
+  const framesObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        const card = entry.target;
+        const prevTimer = frameSettleTimers.get(card);
+        if (prevTimer) {
+          window.clearTimeout(prevTimer);
+          frameSettleTimers.delete(card);
+        }
 
-  serviceCards.forEach((card) => {
-    card.addEventListener("mouseenter", () => {
-      card.classList.remove("is-in-view");
-      void card.offsetWidth;
-      card.classList.add("is-in-view");
-    });
-
-    card.addEventListener("mousemove", (event) => {
-      const rect = card.getBoundingClientRect();
-      const x = (event.clientX - rect.left) / rect.width - 0.5;
-      const y = (event.clientY - rect.top) / rect.height - 0.5;
-      card.style.setProperty("--rx", `${(-y * 5).toFixed(2)}deg`);
-      card.style.setProperty("--ry", `${(x * 5).toFixed(2)}deg`);
-    });
-
-    card.addEventListener("mouseleave", () => {
-      card.style.setProperty("--rx", "0deg");
-      card.style.setProperty("--ry", "0deg");
-    });
-
-    card.addEventListener("click", (event) => {
-      const key = card.dataset.serviceKey;
-      const defaultServiceByCard = {
-        oil: "oil-engine",
-        diag: "diag-suspension",
-        tires: "tires-complex",
-        brakes: "brakes-pads",
-        body: "body-paint",
-        electric: "diag-electric",
-      };
-      if (key) {
-        const targetServiceId = defaultServiceByCard[key];
-        if (targetServiceId) {
-          setServiceChip(targetServiceId, true, key);
-          syncCalcFromChip(targetServiceId, true);
+        if (entry.isIntersecting) {
+          card.classList.add('is-visible');
+          const staggerSec = parseFloat(card.style.getPropertyValue('--stagger')) || 0;
+          const settleDelay = Math.round(780 + staggerSec * 1000);
+          const timerId = window.setTimeout(() => {
+            if (card.classList.contains('is-visible')) {
+              card.classList.add('is-settled');
+            }
+            frameSettleTimers.delete(card);
+          }, settleDelay);
+          frameSettleTimers.set(card, timerId);
         } else {
-          switchServiceCat(key);
+          card.classList.remove('is-visible', 'is-settled');
         }
-      }
-      if (event.target.closest("a")) return;
-      const bookingSection = document.getElementById("booking");
-      if (bookingSection) {
-        const top =
-          bookingSection.getBoundingClientRect().top + window.scrollY - getHeaderHeight() - 8;
-        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-      }
-    });
-  });
+      });
+    },
+    { threshold: 0.08, rootMargin: '0px 0px -16px 0px' }
+  );
 
-  // Trigger & reset service icon SVG animations on scroll into/out of view
-  if ("IntersectionObserver" in window && serviceCards.length > 0) {
-    const serviceIconObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          entry.target.classList.toggle("is-in-view", entry.isIntersecting);
-        });
-      },
-      { threshold: 0.35 }
-    );
+  frameEls.forEach((card) => framesObserver.observe(card));
+}
 
-    serviceCards.forEach((card) => serviceIconObserver.observe(card));
-  }
+function initCounters() {
+  const counters = document.querySelectorAll('[data-counter]');
+  if (!counters.length) return;
 
-  // Trigger & reset advantage 01-04 digit reel animations on scroll into/out of view
-  const advCards = Array.from(document.querySelectorAll(".adv-card"));
-  if ("IntersectionObserver" in window && advCards.length > 0) {
-    const advObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          entry.target.classList.toggle("is-in-view", entry.isIntersecting);
-        });
-      },
-      { threshold: 0.35 }
-    );
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const formatNum = (val) => val.toLocaleString('ru-RU');
 
-    advCards.forEach((card) => advObserver.observe(card));
-  }
-
-  // 9. Price calculator: category tabs, selection & sticky estimate bar
-  const priceTabs = Array.from(document.querySelectorAll(".price-tab"));
-  const calcRows = Array.from(document.querySelectorAll(".calc-row"));
-  const estimateBar = document.getElementById("estimate-bar");
-  const estimateText = document.getElementById("estimate-text");
-  const estimateClear = document.getElementById("estimate-clear");
-  const estimateBook = document.getElementById("estimate-book");
-  const estimateGroup = document.getElementById("estimate-summary-group");
-  const estimateInput = document.getElementById("client-estimate");
-
-  const formatServicesWord = (count) => {
-    const mod10 = count % 10;
-    const mod100 = count % 100;
-    if (mod10 === 1 && mod100 !== 11) return "услуга";
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "услуги";
-    return "услуг";
-  };
-
-  const formatDuration = (totalMinutes, daysList) => {
-    const parts = [];
-    if (totalMinutes > 0) {
-      const hours = Math.floor(totalMinutes / 60);
-      const mins = totalMinutes % 60;
-      if (hours > 0 && mins > 0) parts.push(`~${hours} ч ${mins} мин`);
-      else if (hours > 0) parts.push(`~${hours} ч`);
-      else parts.push(`~${mins} мин`);
-    }
-    if (daysList.length > 0) {
-      parts.push(`+ ${daysList[0]}`);
-    }
-    return parts.join(" ");
-  };
-
-  const updateEstimate = () => {
-    const selected = calcRows.filter((row) => {
-      const cb = row.querySelector(".calc-checkbox");
-      return cb && cb.checked;
-    });
-
-    calcRows.forEach((row) => {
-      const cb = row.querySelector(".calc-checkbox");
-      row.classList.toggle("is-selected", Boolean(cb && cb.checked));
-    });
-
-    const count = selected.length;
-    const totalPrice = selected.reduce((sum, row) => sum + Number(row.dataset.price || 0), 0);
-    const totalMinutes = selected.reduce((sum, row) => sum + Number(row.dataset.time || 0), 0);
-    const daysList = selected
-      .map((row) => row.dataset.days)
-      .filter(Boolean);
-
-    if (estimateBar && estimateText) {
-      const active = count > 0;
-      estimateBar.classList.toggle("is-active", active);
-      document.body.classList.toggle("has-estimate", active);
-
-      if (active) {
-        const timeStr = formatDuration(totalMinutes, daysList);
-        const priceFormatted = totalPrice.toLocaleString("ru-RU");
-        estimateText.textContent = `Выбрано: ${count} ${formatServicesWord(count)} · ${timeStr} · Итого: от ${priceFormatted} ₽`;
-      }
-    }
-
-    return { selected, totalPrice };
-  };
-
-  syncCalcFromChip = (serviceId, checked) => {
-    const matchingRows = calcRows.filter((row) => row.dataset.serviceId === serviceId);
-    if (matchingRows.length === 0) return;
-    let changed = false;
-    matchingRows.forEach((row) => {
-      const cb = row.querySelector(".calc-checkbox");
-      if (cb && cb.checked !== Boolean(checked)) {
-        cb.checked = Boolean(checked);
-        changed = true;
-      }
-    });
-    if (changed) {
-      updateEstimate();
+  const stopCounter = (el) => {
+    const rafId = counterRafIds.get(el);
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      counterRafIds.delete(el);
     }
   };
 
-  calcRows.forEach((row) => {
-    const cb = row.querySelector(".calc-checkbox");
-    if (!cb) return;
-    cb.addEventListener("change", () => {
-      updateEstimate();
-      const serviceId = row.dataset.serviceId;
-      if (serviceId) {
-        setServiceChip(serviceId, cb.checked, cb.checked ? row.dataset.category : undefined);
-      }
-    });
-  });
+  const resetCounter = (el) => {
+    stopCounter(el);
+    const suffix = el.getAttribute('data-suffix') || '';
+    el.textContent = '0' + suffix;
+  };
 
-  priceTabs.forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const filter = tab.dataset.filter || "all";
-      priceTabs.forEach((btn) => {
-        const isCurrent = btn === tab;
-        btn.classList.toggle("is-active", isCurrent);
-        btn.setAttribute("aria-selected", String(isCurrent));
-      });
+  const animateCounter = (el) => {
+    stopCounter(el);
+    const target = parseInt(el.getAttribute('data-counter'), 10) || 0;
+    const suffix = el.getAttribute('data-suffix') || '';
 
-      calcRows.forEach((row) => {
-        const show = filter === "all" || row.dataset.category === filter;
-        row.classList.toggle("is-filtered-out", !show);
-      });
-    });
-  });
-
-  if (estimateClear) {
-    estimateClear.addEventListener("click", () => {
-      calcRows.forEach((row) => {
-        const cb = row.querySelector(".calc-checkbox");
-        if (cb && cb.checked && row.dataset.serviceId) {
-          setServiceChip(row.dataset.serviceId, false);
-        }
-        if (cb) cb.checked = false;
-      });
-      if (estimateGroup && estimateInput) {
-        estimateGroup.hidden = true;
-        estimateInput.value = "";
-      }
-      updateEstimate();
-    });
-  }
-
-  if (estimateBook) {
-    estimateBook.addEventListener("click", () => {
-      const { selected, totalPrice } = updateEstimate();
-      if (selected.length > 0) {
-        selected.forEach((row, idx) => {
-          if (row.dataset.serviceId) {
-            setServiceChip(
-              row.dataset.serviceId,
-              true,
-              idx === 0 ? row.dataset.category : undefined
-            );
-          }
-        });
-      }
-      if (estimateGroup && estimateInput && selected.length > 0) {
-        const titles = selected.map((row) => row.dataset.title).filter(Boolean);
-        const boxPart = boxSelect && boxSelect.value ? ` · Бокс №${boxSelect.value}` : "";
-        estimateInput.value = `${titles.join(", ")} (от ${totalPrice.toLocaleString("ru-RU")} ₽${boxPart})`;
-        estimateGroup.hidden = false;
-      }
-      const bookingSection = document.getElementById("booking");
-      if (bookingSection) {
-        const top =
-          bookingSection.getBoundingClientRect().top + window.scrollY - getHeaderHeight() - 8;
-        window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-      }
-    });
-  }
-
-  // 10. Reviews carousel + programmatic 3D 10-point extruded star gear (Canvas 2D)
-  const reviewsViewport = document.getElementById("reviews-viewport");
-  const reviewsTrack = document.getElementById("reviews-track");
-  const reviewsWheel = document.getElementById("reviews-wheel");
-  const starCanvas = document.getElementById("reviews-star-canvas");
-  const starStage = document.querySelector(".star-gear-stage");
-  const reviewsDots = document.getElementById("reviews-dots");
-  const reviewsCounter = document.getElementById("reviews-counter");
-  const reviewsPrev = document.getElementById("reviews-prev");
-  const reviewsNext = document.getElementById("reviews-next");
-
-  if (reviewsViewport && reviewsTrack && reviewsWheel && starCanvas) {
-    const ctx = starCanvas.getContext("2d");
-    const cards = Array.from(reviewsTrack.querySelectorAll(".review-card"));
-    let currentPage = 0;
-
-    // 3D Star Prism state (angles in radians)
-    let currentAngle = 0.18;
-    let targetAngle = 0.18;
-    let isDraggingWheel = false;
-    let isHoveringWheel = false;
-    let rafId = null;
-
-    const POINTS = 10;
-    const TOTAL_VERTS = POINTS * 2;
-    const OUTER_R = 106;
-    const INNER_R = 70;
-    const TILT_Y = 0.54;
-    const EXTRUDE_H = 68;
-    const CX = starCanvas.width / 2;
-    const CY_TOP = 96;
-
-    const lerp = (a, b, t) => a + (b - a) * t;
-
-    const shadeFacet = (nx, nz, isOuterLeft, glowBoost) => {
-      // Light coming from front-top-left
-      const lx = -0.58;
-      const lz = 0.81;
-      const ndotl = Math.max(-1, Math.min(1, nx * lx + nz * lz));
-      const t = (ndotl + 1) * 0.5;
-
-      // Alternate contrast slightly like cel-shaded facets in reference
-      const altBias = isOuterLeft ? 0.12 : -0.1;
-      const lit = Math.max(0, Math.min(1, t + altBias));
-
-      // Dark graphite/metallic base: #1c1f25 -> #5a616e
-      let r = Math.round(lerp(28, 92, lit));
-      let g = Math.round(lerp(31, 98, lit));
-      let b = Math.round(lerp(37, 110, lit));
-
-      // Warm orange metallic reflection on bright front-facing facets
-      if (lit > 0.62) {
-        const orangeMix = ((lit - 0.62) / 0.38) * (0.28 + glowBoost * 0.22);
-        r = Math.round(lerp(r, 249, orangeMix));
-        g = Math.round(lerp(g, 115, orangeMix));
-        b = Math.round(lerp(b, 22, orangeMix));
-      }
-
-      return `rgb(${r}, ${g}, ${b})`;
-    };
-
-    const drawStarPrism = (angleRad) => {
-      if (!ctx) return;
-      ctx.clearRect(0, 0, starCanvas.width, starCanvas.height);
-
-      const glowBoost = isDraggingWheel ? 1 : isHoveringWheel ? 0.65 : 0;
-
-      // Generate 20 top and bottom projected vertices
-      const topVerts = [];
-      const botVerts = [];
-
-      for (let i = 0; i < TOTAL_VERTS; i += 1) {
-        const a = angleRad + (i * Math.PI * 2) / TOTAL_VERTS;
-        const r = i % 2 === 0 ? OUTER_R : INNER_R;
-        const x3d = Math.cos(a) * r;
-        const z3d = Math.sin(a) * r;
-
-        const sx = CX + x3d;
-        const syTop = CY_TOP + z3d * TILT_Y;
-        const syBot = syTop + EXTRUDE_H;
-
-        topVerts.push({ x: sx, y: syTop, x3d, z3d });
-        botVerts.push({ x: sx, y: syBot, x3d, z3d });
-      }
-
-      // Build 20 side quads and sort back-to-front (painter's algorithm)
-      const faces = [];
-      for (let i = 0; i < TOTAL_VERTS; i += 1) {
-        const next = (i + 1) % TOTAL_VERTS;
-        const v0 = topVerts[i];
-        const v1 = topVerts[next];
-        const b1 = botVerts[next];
-        const b0 = botVerts[i];
-
-        // Outward horizontal normal of edge (v0 -> v1)
-        const dx = v1.x3d - v0.x3d;
-        const dz = v1.z3d - v0.z3d;
-        const len = Math.hypot(dx, dz) || 1;
-        // For clockwise in x-z (y down), outward normal is (dz, -dx) or (-dz, dx); verify against midpoint
-        let nx = dz / len;
-        let nz = -dx / len;
-        const mx = (v0.x3d + v1.x3d) * 0.5;
-        const mz = (v0.z3d + v1.z3d) * 0.5;
-        if (nx * mx + nz * mz < 0) {
-          nx = -nx;
-          nz = -nz;
-        }
-
-        // Cull back-facing quads (nz <= -0.05) and sort remaining by average z
-        if (nz > -0.12) {
-          faces.push({
-            v0,
-            v1,
-            b1,
-            b0,
-            avgZ: mz,
-            nx,
-            nz,
-            isOuterLeft: i % 2 === 0,
-          });
-        }
-      }
-
-      faces.sort((a, b) => a.avgZ - b.avgZ);
-
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-
-      // Draw extruded side facets
-      faces.forEach((face) => {
-        ctx.beginPath();
-        ctx.moveTo(face.v0.x, face.v0.y);
-        ctx.lineTo(face.v1.x, face.v1.y);
-        ctx.lineTo(face.b1.x, face.b1.y);
-        ctx.lineTo(face.b0.x, face.b0.y);
-        ctx.closePath();
-
-        ctx.fillStyle = shadeFacet(face.nx, face.nz, face.isOuterLeft, glowBoost);
-        ctx.fill();
-
-        ctx.strokeStyle = "#0b0c0e";
-        ctx.lineWidth = 4.2;
-        ctx.stroke();
-      });
-
-      // Draw top 10-pointed star face
-      ctx.beginPath();
-      topVerts.forEach((v, idx) => {
-        if (idx === 0) ctx.moveTo(v.x, v.y);
-        else ctx.lineTo(v.x, v.y);
-      });
-      ctx.closePath();
-
-      const topGrad = ctx.createLinearGradient(
-        CX - OUTER_R,
-        CY_TOP - OUTER_R * TILT_Y,
-        CX + OUTER_R,
-        CY_TOP + OUTER_R * TILT_Y
-      );
-      topGrad.addColorStop(0, "#636b78");
-      topGrad.addColorStop(0.55, "#424854");
-      topGrad.addColorStop(1, "#2b3038");
-
-      ctx.fillStyle = topGrad;
-      ctx.fill();
-
-      // Subtle orange specular inner rim on top star
-      ctx.save();
-      ctx.strokeStyle = glowBoost > 0 ? "rgba(249, 115, 22, 0.75)" : "rgba(249, 115, 22, 0.42)";
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      ctx.restore();
-
-      // Thick cel-shaded outer border on top star
-      ctx.strokeStyle = "#0b0c0e";
-      ctx.lineWidth = 4.4;
-      ctx.stroke();
-    };
-
-    const startRenderLoop = () => {
-      if (rafId !== null) return;
-      const tick = () => {
-        const diff = targetAngle - currentAngle;
-        if (!isDraggingWheel && Math.abs(diff) > 0.001) {
-          currentAngle += diff * 0.14;
-          drawStarPrism(currentAngle);
-          rafId = requestAnimationFrame(tick);
-        } else {
-          if (!isDraggingWheel) {
-            currentAngle = targetAngle;
-          }
-          drawStarPrism(currentAngle);
-          rafId = null;
-        }
-      };
-      rafId = requestAnimationFrame(tick);
-    };
-
-    const getPerPage = () => (window.innerWidth <= 768 ? 1 : 2);
-    const getTotalPages = () => Math.max(1, Math.ceil(cards.length / getPerPage()));
-
-    const renderDots = (total) => {
-      if (!reviewsDots) return;
-      reviewsDots.innerHTML = "";
-      for (let i = 0; i < total; i += 1) {
-        const dot = document.createElement("button");
-        dot.type = "button";
-        dot.className = "reviews-dot" + (i === currentPage ? " is-active" : "");
-        dot.setAttribute("aria-label", `Страница отзывов ${i + 1}`);
-        dot.addEventListener("click", () => goToPage(i));
-        reviewsDots.appendChild(dot);
-      }
-    };
-
-    const applySlide = () => {
-      const perPage = getPerPage();
-      const total = getTotalPages();
-      if (currentPage >= total) currentPage = total - 1;
-      if (currentPage < 0) currentPage = 0;
-
-      const targetCard = cards[currentPage * perPage];
-      const offset = targetCard ? targetCard.offsetLeft : 0;
-      reviewsTrack.style.transform = `translateX(-${offset}px)`;
-
-      reviewsWheel.setAttribute("aria-valuemax", String(total));
-      reviewsWheel.setAttribute("aria-valuenow", String(currentPage + 1));
-
-      if (reviewsCounter) {
-        reviewsCounter.textContent = `${currentPage + 1} / ${total}`;
-      }
-      if (reviewsDots) {
-        Array.from(reviewsDots.children).forEach((dot, idx) => {
-          dot.classList.toggle("is-active", idx === currentPage);
-        });
-      }
-
-      startRenderLoop();
-    };
-
-    const STEP_RAD = (Math.PI * 2) / POINTS; // 36 deg per star tooth
-
-    const goToPage = (targetPage) => {
-      const total = getTotalPages();
-      const diff = targetPage - currentPage;
-      currentPage = ((targetPage % total) + total) % total;
-      targetAngle += (diff === 0 ? 1 : diff) * STEP_RAD * 2;
-      applySlide();
-    };
-
-    if (reviewsPrev) {
-      reviewsPrev.addEventListener("click", () => goToPage(currentPage - 1));
-    }
-    if (reviewsNext) {
-      reviewsNext.addEventListener("click", () => goToPage(currentPage + 1));
+    if (prefersReduced) {
+      el.textContent = formatNum(target) + suffix;
+      return;
     }
 
-    // Hover glow state
-    reviewsWheel.addEventListener("mouseenter", () => {
-      isHoveringWheel = true;
-      drawStarPrism(currentAngle);
-    });
+    const duration = target > 100 ? 1100 : 800;
+    const startTime = performance.now();
 
-    reviewsWheel.addEventListener("mouseleave", () => {
-      isHoveringWheel = false;
-      drawStarPrism(currentAngle);
-    });
-
-    // Dragging the 3D star gear
-    let dragStartX = 0;
-    let dragStartAngle = 0;
-    let dragDelta = 0;
-
-    reviewsWheel.addEventListener("pointerdown", (event) => {
-      isDraggingWheel = true;
-      dragStartX = event.clientX;
-      dragStartAngle = currentAngle;
-      dragDelta = 0;
-      reviewsWheel.classList.add("is-dragging");
-      if (starStage) starStage.classList.add("is-active");
-      reviewsWheel.setPointerCapture(event.pointerId);
-      drawStarPrism(currentAngle);
-    });
-
-    reviewsWheel.addEventListener("pointermove", (event) => {
-      if (!isDraggingWheel) return;
-      dragDelta = event.clientX - dragStartX;
-      currentAngle = dragStartAngle + dragDelta * 0.014;
-      targetAngle = currentAngle;
-      drawStarPrism(currentAngle);
-    });
-
-    const finishWheelDrag = () => {
-      if (!isDraggingWheel) return;
-      isDraggingWheel = false;
-      reviewsWheel.classList.remove("is-dragging");
-      if (starStage) starStage.classList.remove("is-active");
-
-      if (Math.abs(dragDelta) > 26) {
-        const dir = dragDelta > 0 ? 1 : -1;
-        // Snap smoothly forward/backward to nearest tooth step
-        targetAngle = Math.round((currentAngle + dir * STEP_RAD) / STEP_RAD) * STEP_RAD;
-        const total = getTotalPages();
-        currentPage = (((currentPage + dir) % total) + total) % total;
-        applySlide();
+    function update(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(target * eased);
+      el.textContent = formatNum(current) + suffix;
+      if (progress < 1) {
+        const id = requestAnimationFrame(update);
+        counterRafIds.set(el, id);
       } else {
-        targetAngle = Math.round(currentAngle / STEP_RAD) * STEP_RAD;
-        startRenderLoop();
+        counterRafIds.delete(el);
       }
-    };
+    }
 
-    reviewsWheel.addEventListener("pointerup", finishWheelDrag);
-    reviewsWheel.addEventListener("pointercancel", finishWheelDrag);
+    const id = requestAnimationFrame(update);
+    counterRafIds.set(el, id);
+  };
 
-    // Horizontal wheel scroll (and wheel over the star)
-    let wheelLock = false;
-    reviewsWheel.addEventListener(
-      "wheel",
-      (event) => {
-        const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
-        if (Math.abs(delta) < 6) return;
-        event.preventDefault();
-        if (wheelLock) return;
-        wheelLock = true;
-        goToPage(delta > 0 ? currentPage + 1 : currentPage - 1);
-        setTimeout(() => {
-          wheelLock = false;
-        }, 320);
-      },
-      { passive: false }
-    );
+  if (!('IntersectionObserver' in window)) {
+    counters.forEach(animateCounter);
+    return;
+  }
 
-    // Keyboard support
-    reviewsWheel.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowRight") {
-        event.preventDefault();
-        goToPage(currentPage + 1);
-      } else if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        goToPage(currentPage - 1);
+  const counterObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          animateCounter(entry.target);
+        } else {
+          resetCounter(entry.target);
+        }
+      });
+    },
+    { threshold: 0.2 }
+  );
+
+  counters.forEach((el) => counterObserver.observe(el));
+}
+
+function initFrameServiceLinks() {
+  const serviceSelect = document.getElementById('clientService');
+  if (!serviceSelect) return;
+
+  document.querySelectorAll('[data-select-service]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const targetName = link.getAttribute('data-select-service');
+      const match = Array.from(serviceSelect.options).find((opt) =>
+        opt.value.toLowerCase().includes(targetName.toLowerCase())
+      );
+      if (match) {
+        serviceSelect.value = match.value;
+      }
+    });
+  });
+}
+
+/* ==========================================================================
+   5. БЛОК «УСЛУГИ» И 6. КАЛЬКУЛЯТОР «СМЕТА РЕМОНТА»
+   ========================================================================== */
+
+function getSelectedCalculatorItems() {
+  return SITE_CONFIG.calculatorItems.filter((item) => selectedCalcIds.has(item.id));
+}
+
+function pluralizeServices(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return 'услуга';
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'услуги';
+  return 'услуг';
+}
+
+function estimateDaysRange(items) {
+  if (!items.length) return '—';
+  const minSum = items.reduce((acc, i) => acc + i.minDays, 0);
+  const maxSum = items.reduce((acc, i) => acc + i.maxDays, 0);
+  // Учитываем параллельность части работ, чтобы срок оставался реалистичным
+  const minD = Math.max(1, Math.ceil(minSum * 0.65));
+  const maxD = Math.max(minD, Math.ceil(maxSum * 0.7));
+  if (minD === maxD) {
+    return `${minD} ${minD === 1 ? 'день' : minD < 5 ? 'дня' : 'дней'}`;
+  }
+  return `${minD}–${maxD} ${maxD < 5 ? 'дня' : 'дней'}`;
+}
+
+function renderServicesTabs() {
+  const container = document.getElementById('servicesTabs');
+  if (!container) return;
+
+  const tabs = ['Все', ...SITE_CONFIG.serviceCategories];
+  container.innerHTML = '';
+
+  tabs.forEach((cat) => {
+    const count =
+      cat === 'Все'
+        ? SITE_CONFIG.catalog.length
+        : SITE_CONFIG.catalog.filter((item) => item.category === cat).length;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `service-tab ${cat === activeServiceCategory && !serviceSearchQuery ? 'is-active' : ''}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(cat === activeServiceCategory && !serviceSearchQuery));
+    btn.innerHTML = `<span>${cat === 'Все' ? 'Все услуги' : cat}</span><span class="service-tab-count">${count}</span>`;
+
+    btn.addEventListener('click', () => {
+      activeServiceCategory = cat;
+      if (serviceSearchQuery) {
+        serviceSearchQuery = '';
+        const input = document.getElementById('serviceSearchInput');
+        const clearBtn = document.getElementById('serviceSearchClear');
+        if (input) input.value = '';
+        if (clearBtn) clearBtn.hidden = true;
+      }
+      renderServicesTabs();
+      renderServicesGrid();
+    });
+
+    container.appendChild(btn);
+  });
+}
+
+function renderServicesGrid() {
+  const grid = document.getElementById('servicesGrid');
+  const metaBar = document.getElementById('servicesMetaBar');
+  if (!grid) return;
+
+  const query = serviceSearchQuery.trim().toLowerCase();
+  const items = SITE_CONFIG.catalog.filter((srv) => {
+    if (query) {
+      return (
+        srv.title.toLowerCase().includes(query) ||
+        srv.category.toLowerCase().includes(query) ||
+        srv.shortDesc.toLowerCase().includes(query)
+      );
+    }
+    return activeServiceCategory === 'Все' || srv.category === activeServiceCategory;
+  });
+
+  if (metaBar) {
+    if (query) {
+      metaBar.textContent = `Поиск «${serviceSearchQuery.trim()}» · Найдено: ${items.length}`;
+    } else {
+      const label = activeServiceCategory === 'Все' ? 'Все категории' : activeServiceCategory;
+      metaBar.textContent = `${label} · Позиций: ${items.length}`;
+    }
+  }
+
+  grid.innerHTML = '';
+
+  if (!items.length) {
+    grid.innerHTML = `
+      <div class="services-empty">
+        По запросу «${serviceSearchQuery.trim()}» ничего не найдено. Попробуйте другой запрос или выберите категорию выше.
+      </div>
+    `;
+    return;
+  }
+
+  items.forEach((srv, idx) => {
+    const isAdded = selectedCalcIds.has(srv.id);
+    const tile = document.createElement('article');
+    tile.className = 'service-tile';
+    tile.setAttribute('data-reveal', '');
+    tile.style.setProperty('--reveal-delay', `${(idx % 3) * 0.06}s`);
+
+    tile.innerHTML = `
+      <div>
+        <div class="service-tile-top">
+          <span class="service-cat">${srv.category}</span>
+          <span class="service-days">${srv.days}</span>
+        </div>
+        <h3 class="service-tile-title">${srv.title}</h3>
+        <p class="service-tile-desc">${srv.shortDesc}</p>
+      </div>
+      <div class="service-tile-foot">
+        <span class="service-price">${formatServicePrice(srv)}</span>
+        <button type="button" class="service-add-btn ${isAdded ? 'is-added' : ''}" data-add-service="${srv.id}">
+          ${isAdded ? 'В смете ✓' : '+ В смету'}
+        </button>
+      </div>
+    `;
+
+    grid.appendChild(tile);
+  });
+
+  grid.querySelectorAll('[data-add-service]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const calcId = btn.getAttribute('data-add-service');
+      if (!calcId) return;
+      toggleCalcItem(calcId);
+    });
+  });
+
+  observeRevealElements(grid);
+}
+
+function initServicesSearch() {
+  const input = document.getElementById('serviceSearchInput');
+  const clearBtn = document.getElementById('serviceSearchClear');
+  if (!input) return;
+
+  input.addEventListener('input', () => {
+    serviceSearchQuery = input.value;
+    if (clearBtn) clearBtn.hidden = !serviceSearchQuery.trim();
+    renderServicesTabs();
+    renderServicesGrid();
+  });
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      serviceSearchQuery = '';
+      input.value = '';
+      clearBtn.hidden = true;
+      renderServicesTabs();
+      renderServicesGrid();
+      input.focus();
+    });
+  }
+}
+
+function renderCalcCategories() {
+  const container = document.getElementById('calcCategories');
+  if (!container) return;
+
+  const categories = ['Все', ...new Set(SITE_CONFIG.calculatorItems.map((i) => i.category))];
+  container.innerHTML = '';
+
+  categories.forEach((cat) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `calc-tab ${cat === activeCalcCategory ? 'is-active' : ''}`;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(cat === activeCalcCategory));
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      activeCalcCategory = cat;
+      renderCalcCategories();
+      renderCalcItems();
+    });
+    container.appendChild(btn);
+  });
+}
+
+function renderCalcItems() {
+  const container = document.getElementById('calcItems');
+  if (!container) return;
+
+  const filtered =
+    activeCalcCategory === 'Все'
+      ? SITE_CONFIG.calculatorItems
+      : SITE_CONFIG.calculatorItems.filter((i) => i.category === activeCalcCategory);
+
+  container.innerHTML = '';
+
+  filtered.forEach((item) => {
+    const isSelected = selectedCalcIds.has(item.id);
+    const row = document.createElement('div');
+    row.className = `calc-item ${isSelected ? 'is-selected' : ''}`;
+    row.setAttribute('role', 'checkbox');
+    row.setAttribute('aria-checked', String(isSelected));
+    row.setAttribute('tabindex', '0');
+
+    const dayLabel =
+      item.minDays === item.maxDays
+        ? `${item.minDays} ${item.minDays === 1 ? 'день' : 'дня'}`
+        : `${item.minDays}–${item.maxDays} дня`;
+
+    row.innerHTML = `
+      <div class="calc-item-info">
+        <span class="calc-item-cat">${item.category}</span>
+        <span class="calc-item-title">${item.title}</span>
+        <span class="calc-item-meta">Ориентировочный срок: ${dayLabel}</span>
+      </div>
+      <div class="calc-item-right">
+        <span class="calc-item-price">${formatServicePrice(item)}</span>
+        <span class="calc-toggle" aria-hidden="true">${isSelected ? '✓' : '+'}</span>
+      </div>
+    `;
+
+    const handleToggle = () => toggleCalcItem(item.id);
+    row.addEventListener('click', handleToggle);
+    row.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        handleToggle();
       }
     });
 
-    // Horizontal swipe on reviews viewport without blocking vertical page scroll
-    let touchStartX = 0;
-    let touchStartY = 0;
-    reviewsViewport.addEventListener(
-      "touchstart",
-      (event) => {
-        touchStartX = event.touches[0].clientX;
-        touchStartY = event.touches[0].clientY;
-      },
-      { passive: true }
-    );
+    container.appendChild(row);
+  });
+}
 
-    reviewsViewport.addEventListener(
-      "touchend",
-      (event) => {
-        const dx = event.changedTouches[0].clientX - touchStartX;
-        const dy = event.changedTouches[0].clientY - touchStartY;
-        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) {
-          goToPage(dx < 0 ? currentPage + 1 : currentPage - 1);
-        }
-      },
-      { passive: true }
-    );
+function updateCalcSummaryAndSync() {
+  const items = getSelectedCalculatorItems();
+  const count = items.length;
+  const total = items.reduce((acc, i) => acc + i.priceFrom, 0);
+  const days = estimateDaysRange(items);
+  const formattedTotal = `от ${total.toLocaleString('ru-RU')} ₽`;
 
-    const initCarousel = () => {
-      renderDots(getTotalPages());
-      applySlide();
-      drawStarPrism(currentAngle);
-    };
+  const metaEl = document.getElementById('calcSummaryMeta');
+  const countEl = document.getElementById('calcCountVal');
+  const daysEl = document.getElementById('calcDaysVal');
+  const totalEl = document.getElementById('calcTotalVal');
+  const listEl = document.getElementById('calcSelectedList');
+  const clearBtn = document.getElementById('calcClearBtn');
 
-    initCarousel();
-    window.addEventListener("resize", initCarousel);
+  if (metaEl) {
+    metaEl.textContent = `Выбрано: ${count} ${pluralizeServices(count)} · Срок: ${days} · Итого: ${formattedTotal}`;
   }
+  if (countEl) countEl.textContent = String(count);
+  if (daysEl) daysEl.textContent = days;
+  if (totalEl) totalEl.textContent = formattedTotal;
+  if (clearBtn) clearBtn.hidden = count === 0;
+
+  if (listEl) {
+    if (!count) {
+      listEl.innerHTML =
+        '<p class="calc-empty">Выберите одну или несколько работ слева, чтобы рассчитать предварительную стоимость.</p>';
+    } else {
+      listEl.innerHTML = '';
+      items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'calc-selected-row';
+        row.innerHTML = `
+          <span class="calc-selected-name">${item.title}</span>
+          <span class="calc-selected-right">
+            <span class="calc-selected-price">${formatServicePrice(item)}</span>
+            <button type="button" class="calc-remove-btn" aria-label="Удалить ${item.title}">×</button>
+          </span>
+        `;
+        row.querySelector('.calc-remove-btn').addEventListener('click', () => toggleCalcItem(item.id));
+        listEl.appendChild(row);
+      });
+    }
+  }
+
+  // Липкая панель на мобильных
+  const mobileBar = document.getElementById('mobileCalcBar');
+  const mobileMeta = document.getElementById('mobileCalcMeta');
+  const mobileTotal = document.getElementById('mobileCalcTotal');
+  if (mobileBar && mobileMeta && mobileTotal) {
+    mobileBar.hidden = count === 0;
+    document.body.classList.toggle('has-mobile-calc', count > 0);
+    mobileMeta.textContent = `Выбрано: ${count} ${pluralizeServices(count)} · Срок: ${days}`;
+    mobileTotal.textContent = `Итого: ${formattedTotal}`;
+  }
+
+  // Синхронизация с формой быстрой записи
+  const formSummary = document.getElementById('formSyncedSummary');
+  const formSummaryText = document.getElementById('syncedServicesText');
+  if (formSummary && formSummaryText) {
+    if (count > 0) {
+      formSummary.hidden = false;
+      formSummaryText.textContent = `${items.map((i) => i.title).join(', ')} — ${formattedTotal} (${days})`;
+    } else {
+      formSummary.hidden = true;
+      formSummaryText.textContent = '';
+    }
+  }
+
+  // Обновляем состояние кнопок на плитках услуг без пересборки DOM
+  document.querySelectorAll('[data-add-service]').forEach((btn) => {
+    const id = btn.getAttribute('data-add-service');
+    const added = selectedCalcIds.has(id);
+    btn.classList.toggle('is-added', added);
+    btn.textContent = added ? 'В смете ✓' : '+ В смету';
+  });
+}
+
+function toggleCalcItem(id) {
+  if (selectedCalcIds.has(id)) {
+    selectedCalcIds.delete(id);
+  } else {
+    selectedCalcIds.add(id);
+  }
+  renderCalcItems();
+  updateCalcSummaryAndSync();
+}
+
+function clearAllCalcItems() {
+  selectedCalcIds.clear();
+  renderCalcItems();
+  updateCalcSummaryAndSync();
+}
+
+function scrollToBookingWithEstimate() {
+  const booking = document.getElementById('quick-booking');
+  if (booking) {
+    booking.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  const nameInput = document.getElementById('clientName');
+  if (nameInput) {
+    window.setTimeout(() => nameInput.focus({ preventScroll: true }), 450);
+  }
+}
+
+function initCalculator() {
+  renderServicesTabs();
+  renderServicesGrid();
+  initServicesSearch();
+  renderCalcCategories();
+  renderCalcItems();
+  updateCalcSummaryAndSync();
+
+  const bookBtn = document.getElementById('calcBookBtn');
+  const mobileBookBtn = document.getElementById('mobileCalcBookBtn');
+  const clearBtn = document.getElementById('calcClearBtn');
+  const formClearBtn = document.getElementById('clearSyncedBtn');
+
+  if (bookBtn) bookBtn.addEventListener('click', scrollToBookingWithEstimate);
+  if (mobileBookBtn) mobileBookBtn.addEventListener('click', scrollToBookingWithEstimate);
+  if (clearBtn) clearBtn.addEventListener('click', clearAllCalcItems);
+  if (formClearBtn) formClearBtn.addEventListener('click', clearAllCalcItems);
+}
+
+/* ==========================================================================
+   ЗАПУСК
+   ========================================================================== */
+
+document.addEventListener('DOMContentLoaded', () => {
+  const yearEl = document.getElementById('currentYear');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  hydrateSiteConfig();
+  initCalculator();
+  initHeaderScroll();
+  initHeroParallax();
+  initScrollReveals();
+  initCounters();
+  initFrameServiceLinks();
+  initPhoneMask();
+  initQuickBookingForm();
 });
