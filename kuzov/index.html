@@ -177,21 +177,20 @@
             </div>
 
             <div class="field">
-              <label class="field-label" for="clientService">Услуга</label>
-              <div class="select-wrap">
-                <select class="field-input field-select" id="clientService" name="service">
-                  <option value="Осмотр и оценка ремонта">Осмотр и оценка ремонта</option>
-                </select>
+              <label class="field-label" for="servicePickerTrigger">Услуги</label>
+              <div class="service-picker" id="servicePicker">
+                <button
+                  type="button"
+                  class="field-input service-picker-trigger"
+                  id="servicePickerTrigger"
+                >
+                  <span class="service-picker-label" id="servicePickerLabel">Выбрать услуги в смете</span>
+                  <span class="service-picker-arrow" aria-hidden="true">→</span>
+                </button>
               </div>
-            </div>
 
-            <!-- Сюда на этапе 3 будут синхронизироваться выбранные услуги из сметы -->
-            <div class="form-synced-summary" id="formSyncedSummary" hidden>
-              <div class="synced-head">
-                <span class="tech-code">ИЗ СМЕТЫ</span>
-                <button type="button" class="synced-clear" id="clearSyncedBtn">Сбросить</button>
-              </div>
-              <p class="synced-list" id="syncedServicesText"></p>
+              <!-- Компактные чипы выбранных услуг (до 3 + «+ ещё N») -->
+              <div class="service-picker-chips" id="servicePickerChips" hidden aria-live="polite"></div>
             </div>
 
             <button type="submit" class="btn btn-primary btn-block" id="bookingSubmitBtn">
@@ -461,70 +460,90 @@
       </div>
     </section>
 
-    <!-- 6. БЛОК «СМЕТА РЕМОНТА» (КАЛЬКУЛЯТОР-КОРЗИНА) -->
+    <!-- 6. БЛОК «СМЕТА РЕМОНТА» (ЕДИНЫЙ КОМПАКТНЫЙ СВОРАЧИВАЕМЫЙ АККОРДЕОН, ПО УМОЛЧАНИЮ СВЁРНУТ) -->
     <section class="section calc-section" id="calculator" aria-labelledby="calc-title">
       <div class="container">
-        <div class="section-head" data-reveal>
-          <div class="section-head-left">
-            <span class="tech-code">04 / СМЕТА РЕМОНТА</span>
-            <h2 class="section-title" id="calc-title">Соберите предварительную смету</h2>
+        <div class="calc-shell" id="calcShell" data-reveal>
+          <button
+            type="button"
+            class="calc-shell-trigger"
+            id="calcAccordionTrigger"
+            aria-expanded="false"
+            aria-controls="calcShellPanel"
+          >
+            <span class="calc-shell-head">
+              <span class="tech-code">04 / СМЕТА РЕМОНТА</span>
+              <span class="calc-shell-title-row">
+                <h2 class="calc-shell-title" id="calc-title">Соберите предварительную смету</h2>
+                <span class="calc-shell-meta" id="calcAccordionLine">Выбрано: 0 услуг · Итого: от 0 ₽</span>
+              </span>
+            </span>
+            <span class="calc-shell-action">
+              <span class="calc-shell-action-label" id="calcAccordionActionLabel">Открыть смету</span>
+              <span class="calc-acc-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                  <path d="M3.5 6L8 10.5L12.5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+                </svg>
+              </span>
+            </span>
+          </button>
+
+          <div class="calc-shell-collapse" id="calcShellPanel" aria-hidden="true">
+            <div class="calc-shell-body">
+              <div class="calc-layout">
+                <!-- Левая колонка: категории и компактный список услуг с внутренним скроллом -->
+                <div class="calc-builder">
+                  <div class="calc-categories" id="calcCategories" role="tablist" aria-label="Категории работ">
+                    <!-- Генерируется из SITE_CONFIG.calculatorItems -->
+                  </div>
+
+                  <div class="calc-items" id="calcItems" aria-live="polite">
+                    <!-- Генерируется из SITE_CONFIG.calculatorItems -->
+                  </div>
+                </div>
+
+                <!-- Правая колонка: сводка -->
+                <aside class="calc-summary" id="calcSummary" aria-labelledby="calc-summary-title">
+                  <div class="calc-summary-head">
+                    <span class="tech-code">ИТОГОВАЯ СВОДКА</span>
+                    <h3 class="calc-summary-title" id="calc-summary-title">Ваша смета</h3>
+                  </div>
+
+                  <div class="calc-summary-meta" id="calcSummaryMeta">
+                    Выбрано: 0 услуг · Срок: — · Итого: от 0 ₽
+                  </div>
+
+                  <div class="calc-selected-list" id="calcSelectedList">
+                    <p class="calc-empty">Выберите одну или несколько работ слева, чтобы рассчитать предварительную стоимость.</p>
+                  </div>
+
+                  <div class="calc-totals">
+                    <div class="calc-total-row">
+                      <span>Услуг выбрано</span>
+                      <strong id="calcCountVal">0</strong>
+                    </div>
+                    <div class="calc-total-row">
+                      <span>Ориентир по сроку</span>
+                      <strong id="calcDaysVal">—</strong>
+                    </div>
+                    <div class="calc-total-row calc-total-price">
+                      <span>Итого</span>
+                      <strong id="calcTotalVal">от 0 ₽</strong>
+                    </div>
+                  </div>
+
+                  <div class="calc-summary-actions">
+                    <button type="button" class="btn btn-primary btn-block" id="calcBookBtn">
+                      Записаться по смете
+                    </button>
+                    <button type="button" class="btn btn-outline btn-block btn-clear" id="calcClearBtn" hidden>
+                      Очистить список
+                    </button>
+                  </div>
+                </aside>
+              </div>
+            </div>
           </div>
-          <p class="section-lead">
-            Отметьте нужные работы — калькулятор сразу покажет ориентировочный бюджет и сроки, а выбранный список автоматически перенесётся в форму записи.
-          </p>
-        </div>
-
-        <div class="calc-layout">
-          <!-- Левая колонка: категории и список услуг -->
-          <div class="calc-builder" data-reveal>
-            <div class="calc-categories" id="calcCategories" role="tablist" aria-label="Категории работ">
-              <!-- Генерируется из SITE_CONFIG.calculatorItems -->
-            </div>
-
-            <div class="calc-items" id="calcItems" aria-live="polite">
-              <!-- Генерируется из SITE_CONFIG.calculatorItems -->
-            </div>
-          </div>
-
-          <!-- Правая колонка: сводка -->
-          <aside class="calc-summary" aria-labelledby="calc-summary-title" data-reveal style="--reveal-delay: 0.1s">
-            <div class="calc-summary-head">
-              <span class="tech-code">ИТОГОВАЯ СВОДКА</span>
-              <h3 class="calc-summary-title" id="calc-summary-title">Ваша смета</h3>
-            </div>
-
-            <div class="calc-summary-meta" id="calcSummaryMeta">
-              Выбрано: 0 услуг · Срок: — · Итого: от 0 ₽
-            </div>
-
-            <div class="calc-selected-list" id="calcSelectedList">
-              <p class="calc-empty">Выберите одну или несколько работ слева, чтобы рассчитать предварительную стоимость.</p>
-            </div>
-
-            <div class="calc-totals">
-              <div class="calc-total-row">
-                <span>Услуг выбрано</span>
-                <strong id="calcCountVal">0</strong>
-              </div>
-              <div class="calc-total-row">
-                <span>Ориентир по сроку</span>
-                <strong id="calcDaysVal">—</strong>
-              </div>
-              <div class="calc-total-row calc-total-price">
-                <span>Итого</span>
-                <strong id="calcTotalVal">от 0 ₽</strong>
-              </div>
-            </div>
-
-            <div class="calc-summary-actions">
-              <button type="button" class="btn btn-primary btn-block" id="calcBookBtn">
-                Записаться по смете
-              </button>
-              <button type="button" class="btn btn-outline btn-block btn-clear" id="calcClearBtn" hidden>
-                Очистить список
-              </button>
-            </div>
-          </aside>
         </div>
       </div>
     </section>

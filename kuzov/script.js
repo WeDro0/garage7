@@ -265,7 +265,8 @@ function initHeaderScroll() {
 
 function initHeroParallax() {
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReduced) return;
+  const isTouch = window.matchMedia('(pointer: coarse)').matches;
+  if (prefersReduced || isTouch) return;
 
   const layers = Array.from(document.querySelectorAll('[data-parallax]'));
   if (!layers.length) return;
@@ -379,16 +380,17 @@ function initQuickBookingForm() {
     const messageLines = [
       `Новая заявка — ${SITE_CONFIG.brandName}`,
       `Имя: ${name}`,
-      `Телефон: ${phone}`,
-      `Услуга: ${serviceInput ? serviceInput.value : 'Не указана'}`
+      `Телефон: ${phone}`
     ];
 
     if (syncedItems.length) {
       const totalSum = syncedItems.reduce((acc, item) => acc + item.priceFrom, 0);
       messageLines.push(
-        `Смета (${syncedItems.length}): ${syncedItems.map((i) => i.title).join('; ')}`,
+        `Выбранные услуги (${syncedItems.length}): ${syncedItems.map((i) => i.title).join('; ')}`,
         `Ориентир по смете: от ${totalSum.toLocaleString('ru-RU')} ₽`
       );
+    } else {
+      messageLines.push('Услуга: Осмотр и оценка ремонта');
     }
 
     const messageText = messageLines.join('\n');
@@ -581,17 +583,15 @@ function initCounters() {
 }
 
 function initFrameServiceLinks() {
-  const serviceSelect = document.getElementById('clientService');
-  if (!serviceSelect) return;
-
   document.querySelectorAll('[data-select-service]').forEach((link) => {
     link.addEventListener('click', () => {
       const targetName = link.getAttribute('data-select-service');
-      const match = Array.from(serviceSelect.options).find((opt) =>
-        opt.value.toLowerCase().includes(targetName.toLowerCase())
+      if (!targetName) return;
+      const match = SITE_CONFIG.catalog.find((item) =>
+        item.title.toLowerCase().includes(targetName.toLowerCase())
       );
-      if (match) {
-        serviceSelect.value = match.value;
+      if (match && !selectedCalcIds.has(match.id)) {
+        toggleCalcItem(match.id);
       }
     });
   });
@@ -842,6 +842,7 @@ function updateCalcSummaryAndSync() {
   const formattedTotal = `от ${total.toLocaleString('ru-RU')} ₽`;
 
   const metaEl = document.getElementById('calcSummaryMeta');
+  const accLineEl = document.getElementById('calcAccordionLine');
   const countEl = document.getElementById('calcCountVal');
   const daysEl = document.getElementById('calcDaysVal');
   const totalEl = document.getElementById('calcTotalVal');
@@ -850,6 +851,9 @@ function updateCalcSummaryAndSync() {
 
   if (metaEl) {
     metaEl.textContent = `Выбрано: ${count} ${pluralizeServices(count)} · Срок: ${days} · Итого: ${formattedTotal}`;
+  }
+  if (accLineEl) {
+    accLineEl.textContent = `Выбрано: ${count} ${pluralizeServices(count)} · Итого: ${formattedTotal}`;
   }
   if (countEl) countEl.textContent = String(count);
   if (daysEl) daysEl.textContent = days;
@@ -889,18 +893,8 @@ function updateCalcSummaryAndSync() {
     mobileTotal.textContent = `Итого: ${formattedTotal}`;
   }
 
-  // Синхронизация с формой быстрой записи
-  const formSummary = document.getElementById('formSyncedSummary');
-  const formSummaryText = document.getElementById('syncedServicesText');
-  if (formSummary && formSummaryText) {
-    if (count > 0) {
-      formSummary.hidden = false;
-      formSummaryText.textContent = `${items.map((i) => i.title).join(', ')} — ${formattedTotal} (${days})`;
-    } else {
-      formSummary.hidden = true;
-      formSummaryText.textContent = '';
-    }
-  }
+  // Синхронизация с компактным мульти-селектором в форме быстрой записи
+  renderServicePickerUI(items, formattedTotal);
 
   // Обновляем состояние кнопок на плитках услуг без пересборки DOM
   document.querySelectorAll('[data-add-service]').forEach((btn) => {
@@ -911,6 +905,99 @@ function updateCalcSummaryAndSync() {
   });
 }
 
+/* ==========================================================================
+   СВЯЗЬ ПОЛЯ УСЛУГ В ФОРМЕ БЫСТРОЙ ЗАПИСИ С БЛОКОМ СМЕТЫ
+   ========================================================================== */
+
+function openAndScrollToCalculator() {
+  setCalcSectionOpen(true);
+  flashCalcSummary();
+  const calcSection = document.getElementById('calculator');
+  if (calcSection) {
+    calcSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderServicePickerUI(items, formattedTotal) {
+  const picker = document.getElementById('servicePicker');
+  const labelEl = document.getElementById('servicePickerLabel');
+  const chipsEl = document.getElementById('servicePickerChips');
+  const count = items.length;
+
+  if (picker) picker.classList.toggle('has-selection', count > 0);
+
+  if (labelEl) {
+    labelEl.textContent =
+      count > 0
+        ? `Выбрано: ${count} ${pluralizeServices(count)} · ${formattedTotal}`
+        : 'Выбрать услуги в смете';
+  }
+
+  if (chipsEl) {
+    chipsEl.innerHTML = '';
+    if (!count) {
+      chipsEl.hidden = true;
+    } else {
+      chipsEl.hidden = false;
+      const maxVisibleChips = 2;
+      items.slice(0, maxVisibleChips).forEach((item) => {
+        const chip = document.createElement('span');
+        chip.className = 'picker-chip';
+        chip.innerHTML = `
+          <span class="picker-chip-text" title="${item.title}">${item.title}</span>
+          <button type="button" class="picker-chip-remove" aria-label="Убрать ${item.title}">×</button>
+        `;
+        chip.querySelector('.picker-chip-remove').addEventListener('click', () => {
+          toggleCalcItem(item.id);
+        });
+        chipsEl.appendChild(chip);
+      });
+
+      if (count > maxVisibleChips) {
+        const moreBtn = document.createElement('button');
+        moreBtn.type = 'button';
+        moreBtn.className = 'picker-chip-more';
+        moreBtn.textContent = `+ ещё ${count - maxVisibleChips}`;
+        moreBtn.addEventListener('click', openAndScrollToCalculator);
+        chipsEl.appendChild(moreBtn);
+      }
+    }
+  }
+}
+
+function initServicePicker() {
+  const trigger = document.getElementById('servicePickerTrigger');
+  if (!trigger) return;
+  trigger.addEventListener('click', openAndScrollToCalculator);
+}
+
+let calcHighlightTimer = null;
+
+function flashCalcSummary() {
+  const shell = document.getElementById('calcShell');
+  if (!shell) return;
+  shell.classList.add('is-updated');
+  if (calcHighlightTimer) window.clearTimeout(calcHighlightTimer);
+  calcHighlightTimer = window.setTimeout(() => {
+    shell.classList.remove('is-updated');
+  }, 480);
+}
+
+function setCalcSectionOpen(open) {
+  const shell = document.getElementById('calcShell');
+  const trigger = document.getElementById('calcAccordionTrigger');
+  const panel = document.getElementById('calcShellPanel');
+  const actionLabel = document.getElementById('calcAccordionActionLabel');
+  if (!shell || !trigger || !panel) return;
+
+  shell.classList.toggle('is-open', open);
+  trigger.setAttribute('aria-expanded', String(open));
+  panel.setAttribute('aria-hidden', String(!open));
+  if (actionLabel) {
+    actionLabel.textContent = open ? 'Свернуть' : 'Открыть смету';
+  }
+}
+
 function toggleCalcItem(id) {
   if (selectedCalcIds.has(id)) {
     selectedCalcIds.delete(id);
@@ -919,6 +1006,7 @@ function toggleCalcItem(id) {
   }
   renderCalcItems();
   updateCalcSummaryAndSync();
+  flashCalcSummary();
 }
 
 function clearAllCalcItems() {
@@ -938,12 +1026,24 @@ function scrollToBookingWithEstimate() {
   }
 }
 
+function initCalcAccordion() {
+  const shell = document.getElementById('calcShell');
+  const trigger = document.getElementById('calcAccordionTrigger');
+  if (!shell || !trigger) return;
+
+  trigger.addEventListener('click', () => {
+    setCalcSectionOpen(!shell.classList.contains('is-open'));
+  });
+}
+
 function initCalculator() {
   renderServicesTabs();
   renderServicesGrid();
   initServicesSearch();
   renderCalcCategories();
   renderCalcItems();
+  initCalcAccordion();
+  initServicePicker();
   updateCalcSummaryAndSync();
 
   const bookBtn = document.getElementById('calcBookBtn');
